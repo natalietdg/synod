@@ -13,6 +13,10 @@ import { LENSES, DOCTRINES } from "./core/types.js";
 import { ACTION_LABELS } from "./core/actions.js";
 import { runWarPlan, DIVISIONS } from "./society/warplan.js";
 import { QwenAgents } from "./agents/qwen.js";
+import { MockAgents } from "./agents/mock.js";
+import { mandateSchema, outcomeSchema, proposedCommitmentSchema } from "./commitment/episode.js";
+import { JsonlDecisionStore } from "./commitment/store.js";
+import { evaluateCommitment, recordOutcome } from "./commitment/evaluate.js";
 
 /**
  * Synod as an MCP server (spec S5-4): any MCP-capable agent can convene the council
@@ -212,6 +216,114 @@ server.registerTool(
       order: plan.sections,
       authored: `${plan.authored}/${plan.sections.length} divisions filed`,
     });
+  },
+);
+
+// ---------------------------------------------------------------------------------------
+// The commitment gate (Phase 2). `evaluate_commitment` is the hero tool; everything above
+// is supporting cast. Episodes persist to the append-only decision log, so a caller's
+// second call can be compared against what actually happened after the first.
+// ---------------------------------------------------------------------------------------
+
+const decisionStore = new JsonlDecisionStore();
+
+// The gate runs on the deterministic mock unless this process was explicitly configured
+// live (LLM_PROVIDER=qwen) — a second opinion should not cost tokens by surprise.
+const gateAgents = agents.kind === "qwen" ? agents : new MockAgents();
+
+server.registerTool(
+  "evaluate_commitment",
+  {
+    title: "Evaluate a commitment before making it",
+    description:
+      "Give autonomous agents a second opinion before they commit money or terms. " +
+      "A static policy engine answers MAY we; this answers SHOULD we. The proposed " +
+      "commitment is checked against your mandate, then five genuinely different decision " +
+      "doctrines examine it and a doctrine-free chair arbitrates deterministically. Returns " +
+      "ALLOW / COUNTER / ESCALATE / REJECT with the counter terms, the lens that carried the " +
+      "call, the strongest dissent, and a replayable hash of the chair's arithmetic. The " +
+      "Decision Episode is persisted and stays open until you call record_outcome.",
+    inputSchema: {
+      proposed: proposedCommitmentSchema.describe(
+        "The deal on the table: counterpartyId, terms (annualValue, termMonths, " +
+          "upfrontDiscountPct, autoRenewal, terminationNoticeDays), the counterparty's own " +
+          "words, and the action your agent intended on its own (enables shadow mode).",
+      ),
+      mandate: mandateSchema.describe(
+        "The delegated authority you are acting under. Absent fields are unconstrained. " +
+          "`version` is pinned onto the episode so a later mandate change cannot rewrite history.",
+      ),
+      shadow: z
+        .boolean()
+        .optional()
+        .describe("True (default): Synod judges but does not govern. False: the verdict is in force."),
+      callerId: z.string().optional().describe("Who is asking — the join key for per-caller learning."),
+    },
+  },
+  async ({ proposed, mandate, shadow, callerId }) => {
+    try {
+      const { decision, episode } = await evaluateCommitment(gateAgents, decisionStore, {
+        proposed,
+        mandate,
+        shadow,
+        callerId,
+      });
+      return text({
+        ...decision,
+        chair: {
+          weights: episode.chair.weights,
+          blended: episode.chair.blended,
+          mathReplayed: episode.chair.mathReplayed,
+        },
+        terrain: episode.terrain,
+        lensJudgments: episode.lensJudgments.map((l) => ({
+          lens: LENSES[l.doctrine].cogFunction,
+          doctrine: l.doctrine,
+          rationale: l.rationale,
+          confidence: l.confidence,
+        })),
+        nextStep: `Call record_outcome with decisionId "${decision.decisionId}" once reality answers.`,
+      });
+    } catch (err) {
+      return text({ error: (err as Error).message });
+    }
+  },
+);
+
+server.registerTool(
+  "record_outcome",
+  {
+    title: "Close the episode with what actually happened",
+    description:
+      "Report what the agent ACTUALLY did and what came of it. This is the half that makes " +
+      "the gate learn: without `actualAction` you cannot tell 'Synod gave bad advice' from " +
+      "'Synod gave good advice and the caller ignored it'. Append-only — an episode's " +
+      "outcome is recorded once.",
+    inputSchema: {
+      decisionId: z.string().describe("The decisionId returned by evaluate_commitment."),
+      outcome: outcomeSchema
+        .omit({ recordedAt: true })
+        .describe(
+          "actualAction (what you did, which may differ from the recommendation), the " +
+            "counterparty's response, the terms finally settled, and realizedUtility " +
+            "(signed value vs. the originally proposed terms; positive = Synod's path paid).",
+        ),
+    },
+  },
+  async ({ decisionId, outcome }) => {
+    try {
+      const episode = recordOutcome(decisionStore, decisionId, outcome);
+      return text({
+        decisionId: episode.decisionId,
+        recommendedAction: episode.decision.recommendedAction,
+        actualAction: episode.outcome?.actualAction,
+        followedSynod: episode.decision.recommendedAction === episode.outcome?.actualAction,
+        realizedUtility: episode.outcome?.realizedUtility,
+        stats: decisionStore.stats(),
+      });
+    } catch (err) {
+      return text({ error: (err as Error).message });
+    }
   },
 );
 

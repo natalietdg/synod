@@ -39,13 +39,51 @@ function captureFraction(action: ActionId, type: CounterpartyType): number {
   }
 }
 
+/**
+ * SENSITIVITY HOOK — the two quantities the Council cannot observe.
+ *
+ * Everything else in this model is our own side: the floor, the ceiling, the offer on
+ * the table. Those a real caller knows. The counterparty's reservation price and their
+ * probability of walking are guesses, and often nobody knows them — so the honest
+ * question for a customer-facing product is how much the recommendation depends on them.
+ *
+ * Default null = the tuned tables above, i.e. current behaviour exactly. The sensitivity
+ * harness installs perturbed assumptions to measure that dependence. Same override
+ * pattern as `setPolicyOverride` in engine/policy.ts.
+ */
+export interface PayoffAssumptions {
+  reservation: Record<CounterpartyType, number>;
+  walkRisk: Record<CounterpartyType, Record<ActionId, number>>;
+}
+
+let assumptionOverride: PayoffAssumptions | null = null;
+
+export function setPayoffAssumptions(a: PayoffAssumptions | null): void { assumptionOverride = a; }
+
+/** The tuned assumptions, as a mutable copy the harness can perturb. */
+export function defaultAssumptions(): PayoffAssumptions {
+  const reservation = {} as Record<CounterpartyType, number>;
+  const walk = {} as Record<CounterpartyType, Record<ActionId, number>>;
+  for (const t of Object.keys(WALK_RISK) as CounterpartyType[]) {
+    reservation[t] = profileOf(t).reservation;
+    walk[t] = { ...WALK_RISK[t] };
+  }
+  return { reservation, walkRisk: walk };
+}
+
+const activeWalkRisk = (action: ActionId, type: CounterpartyType): number =>
+  assumptionOverride ? assumptionOverride.walkRisk[type][action] : WALK_RISK[type][action];
+
+const activeReservation = (type: CounterpartyType): number =>
+  assumptionOverride ? assumptionOverride.reservation[type] : profileOf(type).reservation;
+
 /** P(walk) if the Council commits to this action-style against this type. */
-export const walkRisk = (action: ActionId, type: CounterpartyType): number => WALK_RISK[type][action];
+export const walkRisk = (action: ActionId, type: CounterpartyType): number => activeWalkRisk(action, type);
 
 /** Surplus captured IF the deal survives (ignores walk risk) — the upside of the action. */
 export function capturedSurplus(action: ActionId, type: CounterpartyType, buyerOffer: number): number {
   if (action === "walk") return 0;
-  const reservation = profileOf(type).reservation;
+  const reservation = activeReservation(type);
   const currentSurplus = buyerOffer - SELLER_FLOOR;
   if (action === "accept") return currentSurplus;
   const headroom = Math.max(0, reservation - SELLER_FLOOR - currentSurplus);

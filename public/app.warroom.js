@@ -158,18 +158,24 @@ async function loadWarRoom() {
       `</button>` +
       `<span class="wr-live-status" id="wr-live-status"></span>` +
     `</div>` +
-    // The proceedings — hidden until the user runs them.
+    // The proceedings — hidden until the user runs them. Scrollytelling: a pinned
+    // room-state rail on the left; the steps on the right drive it as they scroll past.
     `<div class="wr-proceedings hidden" id="wr-proceedings">` +
-      conn("five generals read the same move") +
-      step(2, "The room splits", wrSplitHTML(data)) +
-      conn("the room argues — and can change its mind") +
-      step(3, "The argument", wrDebateStep(data)) +
-      conn("the chair reads the situation — not who argued loudest") +
-      step(4, "The chair decides", wrArbiterHTML(data)) +
-      conn("so what actually happens?") +
-      step(5, "The range of outcomes", wrOutcomeHTML(data) + `<div class="wr-wargame" id="wr-wargame"></div>`) +
-      conn("now the plan — five parts, one owner each") +
-      step(6, "The war plan", wrPlanHTML(data)) +
+      `<div class="wr-scrolly">` +
+        `<div class="wr-rail-pin" id="wr-rail-pin"></div>` +
+        `<div class="wr-scroll-col" id="wr-scroll-col">` +
+          conn("five generals read the same move") +
+          step(2, "The room splits", wrSplitHTML(data)) +
+          conn("the room argues — and can change its mind") +
+          step(3, "The argument", wrDebateStep(data)) +
+          conn("the chair reads the situation — not who argued loudest") +
+          step(4, "The chair decides", wrArbiterHTML(data)) +
+          conn("so what actually happens?") +
+          step(5, "The range of outcomes", wrOutcomeHTML(data) + `<div class="wr-wargame" id="wr-wargame"></div>`) +
+          conn("now the plan — five parts, one owner each") +
+          step(6, "The war plan", wrPlanHTML(data)) +
+        `</div>` +
+      `</div>` +
     `</div>`;
 
   wrRenderWargame(data.wargame);
@@ -317,51 +323,145 @@ async function wrRunLive() {
   }
 }
 
-/* "Watch the council deliberate" — stage the reveal so the room reads as a live
-   deliberation, not a static dump: the move lands, the room argues, then the chair's
-   verdict flashes in. Re-runnable from the ▶ button. */
+/* "Watch the council deliberate" — SCROLL-DRIVEN. The proceedings reveal, then the
+   READER's scroll drives them: blocks fade in as they approach, and the pinned room
+   rail (calls · split · chair) updates as each step crosses the middle of the screen.
+   Re-runnable from the ▶ button; a live run rebuilds the rail from the live reads. */
 function wrPlay() {
   const flow = $("#wr-proceedings");
   if (!flow) return;
   flow.classList.remove("hidden"); // reveal the proceedings the user chose to run
-  flow.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  // Walk the flow top to bottom: each numbered step (and its connector) fades in; inside
-  // step 2, the five generals speak one by one; at step 4 the verdict flashes.
-  const blocks = [...flow.children].filter((c) => c.classList.contains("wr-step") || c.classList.contains("wr-conn"));
-  const gcards = [...flow.querySelectorAll(".wr-gcard")];
-  [...blocks, ...gcards].forEach((e) => { e.classList.add("wr-stage"); e.classList.remove("wr-stage-in"); });
+  const pin = $("#wr-rail-pin");
+  if (pin) pin.innerHTML = wrRailHTML(WR.data);
+  wrRailApply("move");
+  wrScrollInit();
+  flow.scrollIntoView({ behavior: "smooth", block: "start" });
+}
 
+/* The pinned room — one row per general (name, owned lens, current call), the split
+   tally, and the chair's line. This is the data the scroll changes. */
+function wrRailHTML(data) {
+  const gens = data.generals.map((g) =>
+    `<div class="wr-rg" data-name="${g.name}" style="--c:${LENS_COLORS[g.leadLens]}">` +
+      `<span class="wr-rg-name">${g.name}</span>` +
+      `<span class="wr-rg-lens">▤ ${g.lead}</span>` +
+      `<span class="wr-rg-call">reading…</span>` +
+    `</div>`).join("");
+  return `<div class="wr-rail" id="wr-rail">` +
+    `<div class="wr-rail-h"><span>THE ROOM</span><span class="wr-rail-round" id="wr-rail-round">the move lands</span></div>` +
+    `<div class="wr-rail-gens">${gens}</div>` +
+    `<div class="wr-rail-split" id="wr-rail-split"></div>` +
+    `<div class="wr-rail-chair" id="wr-rail-chair">the chair listens — it hasn't read the terrain yet</div>` +
+  `</div>`;
+}
+
+/* Apply one proceedings moment to the rail. Bidirectional on purpose: scroll back up
+   and the room walks back to its earlier state — the scrollbar is the film scrubber. */
+function wrRailApply(stage, roundNo) {
+  const data = WR.data, rail = $("#wr-rail");
+  if (!rail || !data) return;
+  const rows = new Map([...rail.querySelectorAll(".wr-rg")].map((r) => [r.dataset.name, r]));
+  const roundEl = $("#wr-rail-round"), splitEl = $("#wr-rail-split"), chairEl = $("#wr-rail-chair");
+  const setCall = (name, call, moved) => {
+    const r = rows.get(name); if (!r) return;
+    const c = r.querySelector(".wr-rg-call");
+    const next = call ?? "reading…";
+    if (c.textContent !== next) { // blur-masked swap: one state morphing, not two overlapping
+      c.classList.remove("swap"); void c.offsetWidth; c.classList.add("swap");
+      c.textContent = next;
+    }
+    r.classList.toggle("has-call", call != null);
+    r.classList.toggle("moved", !!moved);
+  };
+  const clearMarks = () => rows.forEach((r) => r.classList.remove("contest", "with", "against", "moved"));
+  const tally = (turns) => {
+    const n = {}; turns.forEach((t) => { n[t.call ?? t.action] = (n[t.call ?? t.action] || 0) + 1; });
+    return Object.entries(n).sort((a, b) => b[1] - a[1]).map(([a, c]) => `<b>${c}</b> ${WR_SHORT[a]}`).join(" · ");
+  };
+  // Round-1 positions: the live payload keeps them in deliberation.rounds[0]; the
+  // deterministic data's generals ARE the round-1 reads.
+  const r1 = data.deliberation?.rounds?.[0]?.turns ?? data.generals.map((g) => ({ name: g.name, call: g.action }));
+  const setChair = (txt, decided) => { if (chairEl) { chairEl.innerHTML = txt; chairEl.classList.toggle("decided", !!decided); } };
+
+  clearMarks();
+  if (stage === "move") {
+    rows.forEach((r) => setCall(r.dataset.name, null));
+    if (roundEl) roundEl.textContent = "the move lands";
+    if (splitEl) splitEl.innerHTML = "";
+    setChair("the chair listens — it hasn't read the terrain yet");
+  } else if (stage === "split") {
+    r1.forEach((t) => setCall(t.name, WR_SHORT[t.call]));
+    if (roundEl) roundEl.textContent = "round 1 — positions";
+    if (splitEl) splitEl.innerHTML = `${tally(r1)} — no consensus`;
+    setChair("the chair watches the split form");
+  } else if (stage === "round") {
+    const r = data.deliberation?.rounds?.find((x) => x.round === roundNo);
+    if (!r) return;
+    r.turns.forEach((t) => setCall(t.name, WR_SHORT[t.call], t.changedFrom !== undefined));
+    if (roundEl) roundEl.textContent = `round ${r.round} — arguing`;
+    if (splitEl) splitEl.innerHTML = tally(r.turns);
+    setChair("the chair hears the argument — it will not be persuaded by it");
+  } else if (stage === "argue") {
+    r1.forEach((t) => setCall(t.name, WR_SHORT[t.call]));
+    const ch = (data.challenge || []).find((c) => c.role === "defense");
+    const names = ch ? [ch.fromName, ch.againstName] : [];
+    names.forEach((n) => rows.get(n)?.classList.add("contest"));
+    if (roundEl) roundEl.textContent = "the argument";
+    if (splitEl) splitEl.innerHTML = `${tally(r1)}${names.length ? ` — ${names.join(" vs ")}` : ""}`;
+    setChair("the chair hears the argument — it will not be persuaded by it");
+  } else if (stage === "chair") {
+    const finals = data.deliberation ? data.generals.map((g) => ({ name: g.name, call: g.action })) : r1;
+    finals.forEach((t) => setCall(t.name, WR_SHORT[t.call]));
+    rows.forEach((r, name) => {
+      const g = data.generals.find((x) => x.name === name);
+      r.classList.toggle("with", !!g && g.action === data.council);
+      r.classList.toggle("against", !!g && g.action !== data.council);
+    });
+    if (roundEl) roundEl.textContent = "the chair reads the terrain";
+    if (splitEl) splitEl.innerHTML = tally(finals);
+    setChair(`the chair commits: <b>${data.councilLabel}</b>`, true);
+    const v = document.querySelector(".wr-verdict");
+    if (v && !v.classList.contains("wr-flip")) v.classList.add("wr-flip");
+  } else if (stage === "outcome") {
+    if (roundEl) roundEl.textContent = "the outcome";
+    setChair(`committed: <b>${data.councilLabel}</b> — played out below`, true);
+  } else if (stage === "plan") {
+    rows.forEach((r) => { r.classList.add("with"); r.querySelector(".wr-rg-call").textContent = "drafts their part"; });
+    if (roundEl) roundEl.textContent = "the war plan";
+    if (splitEl) splitEl.innerHTML = "one order · five owners";
+    setChair("order issued — each general owns the part their lens won", true);
+  }
+}
+
+/* Two observers. A generous band REVEALS blocks as they approach (one-way — things
+   don't vanish on the way back up). A narrow band at mid-screen DRIVES the rail,
+   stepper and timeline (two-way — the state follows the scroll in both directions). */
+function wrScrollInit() {
+  const col = $("#wr-scroll-col");
+  if (!col) return;
+  const STAGE = { 1: "move", 2: "split", 3: "argue", 4: "chair", 5: "outcome", 6: "plan" };
   const stps = [...document.querySelectorAll("#wr-stepper .wr-stp")];
   const tlNodes = [...document.querySelectorAll(".wr-timeline .wr-tl-node")];
   const litStep = (n) => {
     stps.forEach((s) => s.classList.toggle("on", +s.dataset.i <= n));
     tlNodes.forEach((nd) => nd.classList.toggle("on", +nd.dataset.step <= n));
   };
-  stps.forEach((s) => s.classList.remove("on"));
-  tlNodes.forEach((nd) => nd.classList.remove("on"));
-
-  let t = 350;
-  // Slower beats + scroll each numbered step into view as it lands, so it reads as a guided
-  // walkthrough (one step at a time) rather than the whole flow appearing at once.
-  const GAP = 900, GCARD = 480;
-  blocks.forEach((b) => {
-    const step = b.classList.contains("wr-step") ? b.dataset.step : null;
-    setTimeout(() => {
-      b.classList.add("wr-stage-in");
-      if (step) { litStep(+step); b.scrollIntoView({ behavior: "smooth", block: "center" }); }
-    }, t);
-    if (step === "4") {
-      const v = b.querySelector(".wr-verdict");
-      setTimeout(() => { if (v) { v.classList.remove("wr-flip"); void v.offsetWidth; v.classList.add("wr-flip"); } }, t + 200);
-    }
-    if (step === "2") {
-      // The five generals speak one at a time, each scrolled to as it lands.
-      gcards.forEach((g, i) => setTimeout(() => { g.classList.add("wr-stage-in"); g.scrollIntoView({ behavior: "smooth", block: "center" }); }, t + 300 + i * GCARD));
-      t += 300 + gcards.length * GCARD + 300;
-    } else {
-      t += GAP;
-    }
+  WR.ioReveal?.disconnect();
+  WR.ioReveal = new IntersectionObserver((es) => es.forEach((e) => {
+    if (e.isIntersecting) { e.target.classList.add("wr-stage-in"); WR.ioReveal.unobserve(e.target); }
+  }), { rootMargin: "0px 0px -18% 0px" });
+  [...col.querySelectorAll(".wr-step, .wr-conn, .wr-gcard")].forEach((el) => {
+    if (!el.classList.contains("wr-stage-in")) { el.classList.add("wr-stage"); WR.ioReveal.observe(el); }
   });
+  WR.ioState?.disconnect();
+  WR.ioState = new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) return;
+    if (e.target.classList.contains("wr-dround")) { wrRailApply("round", +e.target.dataset.round); return; }
+    const n = +e.target.dataset.step;
+    litStep(n);
+    wrRailApply(STAGE[n]);
+  }), { rootMargin: "-32% 0px -46% 0px", threshold: 0 });
+  [...col.querySelectorAll(".wr-step, .wr-dround")].forEach((el) => WR.ioState.observe(el));
 }
 
 /* The cast — who is in the room. States the society's size and structure up front so a
@@ -595,7 +695,7 @@ function wrDeliberationHTML(data) {
         `<span class="wr-dturn-tag" style="color:${LENS_COLORS[t.leadLens]}">▤ ${t.lead}</span>` +
         `<span class="wr-dturn-line">“${t.line}”</span>${shift}${lshift}</div>`;
     }).join("");
-    return `<div class="wr-dround"><div class="wr-dround-h">ROUND ${r.round}</div>${turns}</div>`;
+    return `<div class="wr-dround" data-round="${r.round}"><div class="wr-dround-h">ROUND ${r.round}</div>${turns}</div>`;
   }).join("");
 
   const capNote = `${rounds.length} round${rounds.length > 1 ? "s" : ""} ` +

@@ -16,3 +16,6 @@ shot.mjs
 public/design/
 bridge/.venv/
 docs/video-script.md
+
+# real decision episodes — customer data, never committed (the log is rebuilt from events)
+data/decisions.jsonl

@@ -1532,7 +1532,8 @@ section { position: relative; z-index: 1; }
 .ledger .desc b { color: var(--fg); font-weight: 600; }
 
 /* buttons */
-.btn { display: inline-flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 0.86rem; letter-spacing: 0.08em; padding: 13px 22px; border: 1px solid var(--line-strong); background: transparent; color: var(--fg); text-decoration: none; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
+.btn { display: inline-flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 0.86rem; letter-spacing: 0.08em; padding: 13px 22px; border: 1px solid var(--line-strong); background: transparent; color: var(--fg); text-decoration: none; cursor: pointer; transition: border-color .15s, background .15s, color .15s, transform 160ms var(--ease-strong); }
+.btn:active { transform: scale(0.97); }
 .btn:hover { border-color: var(--gold-dim); color: var(--gold); }
 .btn-primary { border-color: var(--gold); color: var(--bg); background: var(--gold); font-weight: 600; }
 .btn-primary:hover { background: #d8b35a; color: var(--bg); border-color: #d8b35a; }
@@ -1730,7 +1731,7 @@ section { position: relative; z-index: 1; }
   font-size: 0.8rem; font-weight: 600; letter-spacing: 0.03em; padding: 0.45rem 0.9rem;
   background: var(--gold); color: #14120e; border: none; border-radius: 3px; transition: filter 0.15s; }
 .wr-play:hover { filter: brightness(1.08); }
-.wr-stage { opacity: 0; transform: translateY(10px); transition: opacity 0.5s ease, transform 0.5s ease; }
+.wr-stage { opacity: 0; transform: translateY(12px); transition: opacity 0.45s var(--ease-strong), transform 0.45s var(--ease-strong); }
 .wr-stage-in { opacity: 1; transform: none; }
 
 /* Fit explorer — emphasize the FIT (category), de-emphasize the dollar */
@@ -2425,7 +2426,7 @@ button:active:not(:disabled), .result-cta:active, .scenario-swap:active { transf
   padding: 3.5rem 1rem; }
 
 /* ---- earned motion (Emil pass) ---- */
-:root { --ease-strong: cubic-bezier(0.23, 1, 0.32, 1); }
+:root { --ease-strong: var(--ease-strong); }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
 /* one-time entrances: opacity+transform only, ease-out, under 450ms */
@@ -2515,3 +2516,93 @@ button:active:not(:disabled), .result-cta:active, .scenario-swap:active { transf
 
 .tr-verdict { margin: 0.7rem 0 0.4rem; font-family: var(--serif); font-size: 1.05rem; line-height: 1.5; color: var(--ink); max-width: 72ch; }
 .tr-verdict b { color: var(--gold); }
+
+/* ============ SCROLLYTELLING — the pinned room (council proceedings) ============
+   The proceedings read like a film the scrollbar scrubs: the steps scroll on the
+   right; the room's live state stays pinned on the left and changes as they pass. */
+.wr-scrolly { display: grid; grid-template-columns: 15.5rem 1fr; gap: 1.5rem; align-items: start; }
+.wr-rail-pin { position: sticky; top: 108px; z-index: 5; }
+.wr-rail { border: 1px solid var(--line); background: var(--panel); padding: 0.75rem 0.8rem; }
+.wr-rail-h { display: flex; justify-content: space-between; gap: 0.5rem; font-family: var(--mono);
+  font-size: 0.6rem; letter-spacing: 0.14em; color: var(--muted); margin-bottom: 0.55rem; }
+.wr-rail-round { color: var(--gold); text-align: right; transition: color 0.3s ease; }
+.wr-rg { display: grid; grid-template-columns: 1fr auto; column-gap: 0.5rem; align-items: center;
+  padding: 0.32rem 0.5rem; margin-bottom: 0.28rem; background: var(--bg);
+  border-left: 3px solid var(--c); transition: background 0.35s ease, opacity 0.35s ease, outline-color 0.3s ease; }
+.wr-rg-name { font-weight: 700; font-size: 0.78rem; color: var(--ink); }
+.wr-rg-lens { grid-row: 2; font-family: var(--mono); font-size: 0.58rem; color: var(--c); }
+.wr-rg-call { grid-row: 1 / span 2; font-family: var(--mono); font-size: 0.7rem; color: var(--muted);
+  transition: color 0.3s ease; text-align: right; }
+.wr-rg.has-call .wr-rg-call { color: var(--ink); font-weight: 700; }
+.wr-rg.moved { background: rgba(201,162,39,0.10); }
+.wr-rg.moved .wr-rg-call::after { content: " ↺"; color: var(--gold); }
+.wr-rg.contest { outline: 1px dashed var(--gold); outline-offset: -1px; }
+.wr-rg.with { background: rgba(201,162,39,0.07); }
+.wr-rg.against { opacity: 0.5; }
+.wr-rail-split { font-family: var(--mono); font-size: 0.68rem; color: var(--ink);
+  padding: 0.45rem 0 0.4rem; border-top: 1px solid var(--line-soft); min-height: 1.1rem; }
+.wr-rail-split b { color: var(--gold); }
+.wr-rail-chair { font-size: 0.72rem; line-height: 1.45; color: var(--muted);
+  border-top: 1px solid var(--line-soft); padding-top: 0.45rem; transition: color 0.3s ease; }
+.wr-rail-chair.decided { color: var(--ink); }
+.wr-rail-chair.decided b { color: var(--gold); }
+/* Small screens: the rail becomes a compact strip pinned under the nav; generals in 2 cols. */
+@media (max-width: 880px) {
+  .wr-scrolly { grid-template-columns: 1fr; gap: 0.8rem; }
+  .wr-rail-pin { top: 92px; z-index: 20; }
+  .wr-rail-gens { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.25rem; }
+  .wr-rg { margin-bottom: 0; }
+}
+/* Respect reduced motion: no fade/translate on reveal — content is simply there. */
+@media (prefers-reduced-motion: reduce) {
+  .wr-stage { opacity: 1; transform: none; transition: none; }
+  .wr-rg, .wr-rail-chair, .wr-rail-round { transition: none; }
+}
+
+/* A general's call changing is one state morphing — blur bridges the text swap. */
+.wr-rg-call.swap { animation: wr-call-swap 260ms var(--ease-strong); }
+@keyframes wr-call-swap {
+  from { opacity: 0.2; filter: blur(3px); }
+  to { opacity: 1; filter: none; }
+}
+/* The rail's first paint: the five generals take their seats one by one. */
+.wr-rail .wr-rg { animation: wr-rg-in 320ms var(--ease-strong) backwards; }
+.wr-rail .wr-rg:nth-child(2) { animation-delay: 40ms; }
+.wr-rail .wr-rg:nth-child(3) { animation-delay: 80ms; }
+.wr-rail .wr-rg:nth-child(4) { animation-delay: 120ms; }
+.wr-rail .wr-rg:nth-child(5) { animation-delay: 160ms; }
+@keyframes wr-rg-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wr-rg-call.swap, .wr-rail .wr-rg { animation: none; }
+}
+
+/* Folds open as one motion, not a teleport — modern height interpolation where
+   supported, a content fade everywhere. (find-animation-opportunities, row 2) */
+details { interpolate-size: allow-keywords; }
+details::details-content {
+  height: 0; overflow: clip;
+  transition: height 250ms var(--ease-strong), content-visibility 250ms allow-discrete;
+}
+details[open]::details-content { height: auto; }
+.wr-arg-fold[open] > *:not(summary),
+.prov-details[open] > *:not(summary),
+.gavel[open] > *:not(summary) { animation: pop 0.25s var(--ease-strong); }
+
+/* MCP tool results enter, not appear. (row 3) */
+.mcp-io > * {
+  opacity: 1; transform: none;
+  transition: opacity 220ms var(--ease-strong), transform 220ms var(--ease-strong);
+  @starting-style { opacity: 0; transform: translateY(8px); }
+}
+
+/* Lab toggles bridge their state flip. (row 4) */
+.wr-rm-chip, .cap-btn { transition: opacity 180ms var(--ease-strong), border-color 180ms ease, color 180ms ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  details::details-content { transition: none; }
+  .wr-arg-fold[open] > *:not(summary), .prov-details[open] > *:not(summary), .gavel[open] > *:not(summary) { animation: none; }
+  .btn, .btn:active { transform: none; }
+}

@@ -37,6 +37,9 @@ import { GENERALS, WAR_ACTIONS, generalForLens } from "./society/generals.js";
 import { runLiveCouncil } from "./society/liveCouncil.js";
 import { runWarPlan } from "./society/warplan.js";
 import { QwenAgents } from "./agents/qwen.js";
+import { ZodError } from "zod";
+import { JsonlDecisionStore } from "./commitment/store.js";
+import { evaluateCommitment, recordOutcome } from "./commitment/evaluate.js";
 
 // The war room's adversary openings live in society/warMoves.ts (shared with the
 // debate-causality harness so every consumer faces the identical move).
@@ -764,6 +767,54 @@ app.get("/api/calibration", async (_req, res) => {
 // Signed receipt audit log — every round of every negotiation, tamper-evident.
 app.get("/api/receipts", (_req, res) => {
   res.json({ receipts: receiptStore.getAll() });
+});
+
+// ---------------------------------------------------------------------------------------
+// The commitment gate (Phase 2): SHOULD we make this commitment, not MAY we. Pinned to the
+// DETERMINISTIC MOCK — same discipline as /api/ab, /api/canonical and /api/bridge/decide.
+// These are public POSTs, so an evaluation must never be able to spend model tokens; the
+// live council is reachable through the MCP server, where the operator configures it.
+// ---------------------------------------------------------------------------------------
+const decisionStore = new JsonlDecisionStore();
+
+app.post("/api/commitment/evaluate", async (req, res) => {
+  try {
+    const { decision, episode } = await evaluateCommitment(new MockAgents(), decisionStore, req.body ?? {});
+    res.json({ decision, episode });
+  } catch (err) {
+    // A zod failure is the caller's malformed proposal, not a server fault.
+    const status = err instanceof ZodError ? 400 : 500;
+    res.status(status).json({ error: err instanceof ZodError ? err.issues : (err as Error).message });
+  }
+});
+
+app.post("/api/commitment/outcome", (req, res) => {
+  const decisionId = String(req.body?.decisionId ?? "");
+  if (!decisionId) { res.status(400).json({ error: "decisionId required" }); return; }
+  try {
+    const episode = recordOutcome(decisionStore, decisionId, req.body?.outcome ?? {});
+    res.json({
+      decisionId: episode.decisionId,
+      recommendedAction: episode.decision.recommendedAction,
+      actualAction: episode.outcome?.actualAction,
+      followedSynod: episode.decision.recommendedAction === episode.outcome?.actualAction,
+      outcome: episode.outcome,
+    });
+  } catch (err) {
+    const status = err instanceof ZodError ? 400 : 500;
+    res.status(status).json({ error: err instanceof ZodError ? err.issues : (err as Error).message });
+  }
+});
+
+// Longitudinal evidence, as far as it goes today: how many decisions, the
+// allow/counter/escalate/reject split, how many have been answered by reality, and how
+// often each lens's own call matched what actually happened.
+app.get("/api/commitment/stats", (_req, res) => {
+  try {
+    res.json({ ...decisionStore.stats(), lensReliability: decisionStore.lensReliability() });
+  } catch (err) {
+    res.status(500).json({ error: (err as Error).message });
+  }
 });
 
 app.listen(PORT, () => {

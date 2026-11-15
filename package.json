@@ -11,6 +11,7 @@
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
     "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test src/**/*.test.ts",
     "check:html": "node scripts/check-html.mjs",
     "mcp:smoke": "node scripts/mcp-smoke.mjs",
     "mcp:agent-demo": "node scripts/mcp-agent-demo.mjs"
