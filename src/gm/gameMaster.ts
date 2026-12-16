@@ -1,6 +1,7 @@
 import type { ActionId } from "../core/actions.js";
 import type { CounterpartyType } from "../core/types.js";
 import {
+  type DeliveryDomain,
   type HiddenState,
   type TypeProfile,
   ROUND_CAP,
@@ -38,6 +39,7 @@ export class GameMaster {
   private readonly speaker: GmSpeaker;
   private readonly profile: TypeProfile;
   private round = 0;
+  private dateValueApplied = false;
 
   constructor(
     type: CounterpartyType,
@@ -46,9 +48,12 @@ export class GameMaster {
     /** Optional behavioural override — used by the adversarially-authored
      *  hold-out suite, where the world's parameters were NOT written by us. */
     profile?: TypeProfile,
+    /** Optional second issue (delivery date). Omitted = the original price-only world. */
+    private readonly delivery?: DeliveryDomain,
   ) {
     this.profile = profile ?? profileOf(type);
     this.state = makeHiddenState(type, this.profile);
+    if (delivery) this.state.featureNeed = delivery.requestedTerm;
     this.rng = makeRng(seed);
     this.speaker = speaker ?? new TemplateSpeaker();
   }
@@ -99,6 +104,11 @@ export class GameMaster {
     const councilConcededNeed =
       move.action === "concede_term" && move.ask.features.includes(s.featureNeed);
     if (councilConcededNeed) s.trust = clamp(s.trust + 8, 0, 100);
+    // Two-issue world: meeting the date raises what the buyer will pay, once.
+    if (councilConcededNeed && this.delivery && !this.dateValueApplied) {
+      s.reservation += this.delivery.buyerDateValue[s.type];
+      this.dateValueApplied = true;
+    }
 
     // Trust update from pressure vs. cooperation.
     s.trust = clamp(s.trust + eff.coop * p.coopGain - eff.pressure * p.pressurePenalty, 0, 100);
@@ -169,7 +179,8 @@ export class GameMaster {
     const s = this.state;
     const dealSurvived = outcome !== "walk";
     const finalPrice = dealSurvived ? (price ?? s.buyerOffer) : 0;
-    const surplus = dealSurvived ? Math.max(0, finalPrice - SELLER_FLOOR) : 0;
+    const rushCost = this.delivery && features.includes(this.delivery.requestedTerm) ? this.delivery.sellerRushCost : 0;
+    const surplus = dealSurvived ? Math.max(0, finalPrice - SELLER_FLOOR - rushCost) : 0;
     const trustWord = s.trust >= 60 ? "warm" : s.trust >= 40 ? "workable" : "strained";
     return {
       terminal: true,

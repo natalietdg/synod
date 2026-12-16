@@ -303,12 +303,12 @@ button:disabled { opacity: 0.45; cursor: default; }
 /* ====== LAYOUT ====== */
 /* Proceedings get the full stage; trajectory is its own band below — the
    deliberation is the show, the charts are the post-game analysis. */
-main {
+.nego-grid {
   display: flex; flex-direction: column; gap: 1.75rem;
   padding: 1.5rem;
   max-width: 1280px; margin: 0 auto;
 }
-main > .column { min-width: 0; }
+.nego-grid > .column { min-width: 0; }
 .sec-head {
   display: flex; align-items: baseline; gap: 0.74rem;
   font-family: var(--mono); font-size: 0.8rem; font-weight: 600;

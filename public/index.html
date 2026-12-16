@@ -3,236 +3,242 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Synod — the negotiation council</title>
+    <title>Synod — disagreement as a safeguard</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500&family=Spectral+SC:wght@500;600&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <!-- Theme before first paint: light paper by default, dark kept as a toggle. -->
+    <script>try { if (localStorage.getItem("synod-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}</script>
     <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/paper.css" />
   </head>
   <body id="top">
 
-    <!-- ====== STICKY NAV ====== -->
+    <!-- ====== RUNNING HEAD ====== -->
     <header class="site-header">
       <div class="bar">
         <a class="mark" href="#top">SYNOD</a>
-        <span class="tag">Council Proceedings</span>
+        <span class="tag">Working paper · 2026</span>
         <nav>
-          <a href="#claim" data-jump>The Result</a>
-          <a href="#mechanism" data-jump>How it decides</a>
-          <a href="#warroom" data-jump>Run it live</a>
-          <a href="#evidence" data-jump>Evidence</a>
-          <a href="#value" data-jump>Why it matters</a>
-          <a href="#architecture" data-jump>Architecture</a>
-          <a href="https://github.com/natalietdg/synod" target="_blank" rel="noopener" title="the full source — clone it and run npm run reproduce">GitHub ↗</a>
+          <a href="#introduction" data-jump>1 Introduction</a>
+          <a href="#method" data-jump>3 Method</a>
+          <a href="#results" data-jump>4 Results</a>
+          <a href="#discussion" data-jump>5 Discussion</a>
+          <a href="#limitations" data-jump>6 Limitations</a>
+          <a href="https://github.com/natalietdg/synod" target="_blank" rel="noopener" title="the full source — clone it and run npm run reproduce">Code ↗</a>
           <span class="tag live" id="provider-badge">…</span>
+          <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch light or dark">◐</button>
         </nav>
       </div>
     </header>
 
-    <!-- ====== GLOBAL TRACK SWITCHER (tab the skin: war room ⟷ negotiation) ====== -->
-    <div class="track-bar" id="track-bar">
-      <div class="wrap track-bar-in">
+    <main class="paper">
+
+    <!-- ====== TITLE BLOCK ====== -->
+    <header class="paper-title" id="abstract">
+      <p class="pt-kicker">Working paper · November 2026</p>
+      <h1 class="pt-h1">Disagreement as a safeguard</h1>
+      <p class="pt-sub">An AI council that refuses to be persuaded, and what it suggests about protecting human judgment</p>
+      <p class="pt-byline">Natalie Leong</p>
+
+      <section class="pt-abstract" aria-label="Abstract">
+        <h2 class="pt-abs-h">Abstract</h2>
+        <p>
+          Multi-agent AI systems usually reach a decision by debate: agents argue until they agree.
+          We test the opposite hypothesis. When the other side may be lying, persuasion is the channel through which a decider gets played, so judgments should stay independent until a neutral rule commits.
+          <b>Synod</b> is a council of five judges, each answering one question (trust, pressure, information, position, downside). They never persuade one another. A deterministic chair weighs them by the terrain and commits, and abstains when the council is split.
+        </p>
+        <p>
+          Against a bluffing counterparty, a single agent with the same engine walks away with nothing; the council closes the deal in <b>10 of 10</b> games.
+          Across all opponents it earns <b>$8,968 versus $5,406</b> for the single agent.
+          Against classic opponents that hide nothing, it roughly ties, as the hypothesis predicts.
+          Replayed on <b>4,277 real human negotiations</b>, its accept-or-hold judgment separates stronger outcomes from weaker ones.
+          We close by proposing a human study: does a council that keeps its disagreement visible protect a person's own judgment, where a single fluent advisor tends to replace it?
+        </p>
+      </section>
+      <p class="pt-keys"><b>Keywords</b> human–AI decision-making · overreliance · deliberate friction · multi-agent systems · negotiation · deception</p>
+
+      <!-- Running example: the same engine in two stress environments (IDs used by app.warroom.js). -->
+      <div class="track-bar" id="track-bar">
+        <span class="track-lbl">Running example</span>
         <span class="track-id" id="track-id">⚔ The War Council</span>
-        <span class="track-line"><span class="gold">One engine · two stress environments</span> — pick which one to watch.</span>
-        <button class="scenario-swap" id="scenario-swap" title="Stress environment №2 — watch the identical council close a business deal instead">
-          Same council, different world&nbsp;<b id="scenario-swap-to">🤝 Business deal&nbsp;→</b>
+        <button class="scenario-swap" id="scenario-swap" title="Switch the running example: the identical council, closing a business deal">
+          Switch to&nbsp;<b id="scenario-swap-to">🤝 Business deal&nbsp;→</b>
         </button>
+        <span class="track-note">Same engine, same runs. Only the setting and the units change.</span>
       </div>
-    </div>
+    </header>
 
-    <!-- ====== THE OPENING — two beats, staged by scroll ====== -->
-    <section class="hero-stage" id="hero-stage" aria-label="Thesis">
-      <div class="hs-track">
-        <div class="hs-pin">
-          <h1 class="hs-h1">
-            <span class="hs-line hs-l1">Agent societies argue<br/>to agreement.<em class="hs-cite">Du&nbsp;&rsquo;23 · Irving&nbsp;&rsquo;18 · Khan&nbsp;&rsquo;24</em></span>
-            <span class="hs-line hs-l2 serif-italic gold">Synod bets<br/>that&rsquo;s the flaw.</span>
-          </h1>
-          <div class="hs-cue" aria-hidden="true"><span>scroll</span><i>↓</i></div>
-        </div>
+    <!-- ====== 1 · INTRODUCTION ====== -->
+    <section id="introduction" class="p-sec"><div class="wrap">
+      <h2 class="p-h2"><span class="p-num">1</span>Introduction</h2>
+      <blockquote class="epigraph">
+        Agent societies argue to agreement.<br/><em>Synod tests whether that is the flaw.</em>
+      </blockquote>
+
+      <div class="p-body">
+        <p class="dropcap">More of our decisions now pass through an AI before we make them. An assistant drafts the reply to a counter-offer, summarises the vendor&rsquo;s &ldquo;best and final&rdquo;, or tells a recruiter whether the candidate&rsquo;s competing offer sounds real. The advice arrives fluent and confident, and it arrives as one voice. Whatever doubt existed upstream has already been resolved somewhere the person cannot see.</p>
+
+        <p>The research line on AI debate treats this convergence as a feature. Agents that argue with each other produce better answers than agents that don&rsquo;t <a class="cite" href="#ref-1">[1]</a><a class="cite" href="#ref-2">[2]</a><a class="cite" href="#ref-3">[3]</a>. But the channel that lets a good argument win also lets a <em>well-told story</em> win. In a negotiation the counterparty writes the most persuasive input of all: &ldquo;we have a better offer, match it or we walk.&rdquo; A decider that can be argued into a belief can be argued into a bad deal.</p>
+
+        <aside class="note"><b>Why negotiation?</b> It is the cleanest setting where the other side has a reason to lie and the outcome is a number. The lessons are meant to generalise to any advice a person relies on.</aside>
+
+        <p>Synod is built on the opposite rule. <b>Disagreement is preserved until the moment of commitment, and nothing in the system can be talked out of its judgment.</b> Five judges each answer one question and score every option independently. A neutral chair weighs them by reading the situation, never the arguments, and commits with arithmetic anyone can recompute. When the judges are genuinely split, the chair says so and returns a <em>contested</em> verdict instead of manufacturing confidence.</p>
+
+        <p>That last property is why this matters beyond agents. Long-term reliance on AI may weaken the human capacity it replaces, and judgment under deception is exactly such a capacity. A system that shows its disagreement, asks &ldquo;prove it&rdquo; before committing, and hands back the close calls is a form of deliberate friction <a class="cite" href="#ref-6">[6]</a><a class="cite" href="#ref-8">[8]</a>. This paper measures the first half of that claim, on machines. The second half needs people, and Section&nbsp;5.3 proposes the study.</p>
+
+        <p class="contrib-h">Contributions</p>
+        <ol class="contrib">
+          <li><b>A council architecture</b> where independent judgment is structural: no judge sees another&rsquo;s belief, and a deterministic, abstaining chair commits (Section&nbsp;3).</li>
+          <li><b>A seven-step evidence ladder</b>: ablations, hold-out worlds written by a different model, outside opponents from the literature and the ANAC league, and 4,277 real human negotiations. Every figure regenerates byte-identically from fixed seeds (Section&nbsp;4).</li>
+          <li><b>A proposed human study</b> on whether visible, preserved disagreement protects a person&rsquo;s own judgment where a single advisor erodes it (Section&nbsp;5.3).</li>
+        </ol>
       </div>
-    </section>
+    </div></section>
 
-    <!-- ====== HERO (interactive-first) ====== -->
-    <section class="hero-c">
-      <div class="wrap">
-        <div class="hero-c-grid">
-          <div class="hero-c-copy">
-            <p class="eyebrow">Agent Society · <b>a decision system, not a chatbot system</b></p>
-            <div class="track-pane" data-track="war">
-              
-              <p class="lede">
-                The debate line proved agents sharpen answers by persuading each other <span class="cite">(Du&nbsp;&rsquo;23 · Irving&nbsp;&rsquo;18 · Khan&nbsp;&rsquo;24)</span>.
-                <strong>Synod bets the same channel is how a decider gets played.</strong>
-                <br/><br/>
-                <strong>Every number on this page tests that bet.</strong>
-              </p>
-            </div>
-            <div class="track-pane hidden" data-track="nego">
-              
-              <p class="lede">
-                They say: <em>“we have a better offer — match it or we walk.”</em> Real, or a bluff?
-                <strong>Synod tells you which — and what to do about it.</strong>
-                Five AI judges each check one thing. A neutral chair weighs them and commits. It reads what the other side <em>does</em>, not what they say.
-              </p>
-            </div>
-            <div class="hero-flow" data-reveal-stagger aria-label="How it decides, in one line"><b class="hf-lbl">DECISION PIPELINE</b>
-              <span>Situation</span><i>→</i>
-              <span>Five independent judgments</span><i>→</i>
-              <span>Disagreement, preserved</span><i>→</i>
-              <span>Deterministic chair</span><i>→</i>
-              <span class="hf-end">Committed decision</span>
-            </div>
-            <p class="hf-cap">Judges never converge. Only the chair commits.</p>
-            <div class="btn-row">
-              <a class="btn btn-primary" href="#warroom">Run the council live ▾</a>
-              <a class="btn" href="#evidence">See the evidence</a>
-            </div>
-            <p class="hero-pair">Against a bluffer it wins <b>66% more</b> than one agent alone. Against honest opponents it roughly ties. <b>Once, it lost.</b> We show you that too.</p>
-            <p class="hero-base">Baseline = the same engine, same moves, same game — just the council removed. One head instead of five.</p>
-            <p class="hero-close" data-reveal>Independent judgment. Deterministic commitment.</p>
+    <!-- ====== 2 · RELATED WORK ====== -->
+    <section id="related" class="p-sec"><div class="wrap">
+      <h2 class="p-h2"><span class="p-num">2</span>Related work</h2>
+      <div class="p-body">
+        <p><b>Debate and multi-agent deliberation.</b> Irving et al. proposed debate as a route to truthful AI <a class="cite" href="#ref-2">[2]</a>. Du et al. showed that agents debating over rounds improve factuality and reasoning <a class="cite" href="#ref-1">[1]</a>, and Khan et al. found that debating with more persuasive models yields more truthful answers <a class="cite" href="#ref-3">[3]</a>. Each treats persuasion as the coordination mechanism. Synod keeps the multi-agent structure but removes persuasion as the route to a decision, and measures what that costs and buys.</p>
+        <p><b>Automated negotiation and opponent modelling.</b> The ANAC competition and its BOA framework established the standard testbed for negotiating agents, with time-dependent concession strategies as baselines <a class="cite" href="#ref-4">[4]</a>. Bayesian opponent modelling updates beliefs about a counterparty from its actions. Synod uses both: one judge is a Bayesian reader of behaviour, and the evaluation plays the classic baselines and real league entrants.</p>
+        <p><b>Human reliance on AI advice.</b> People over-rely on AI recommendations even when those recommendations are wrong, and explanations alone do not reliably fix this <a class="cite" href="#ref-5">[5]</a>. Cognitive forcing functions, which make the person think before seeing the answer, reduce over-reliance at some cost to satisfaction <a class="cite" href="#ref-6">[6]</a>. Framing AI explanations as questions improves human discernment over causal explanations <a class="cite" href="#ref-8">[8]</a>, and what people believe about an AI shapes how they trust and use it <a class="cite" href="#ref-7">[7]</a>. Synod&rsquo;s preserved disagreement and abstention are system-side analogues of these interventions. Whether they work on people is the open question.</p>
+        <p class="p-small">Exact deltas from each line of prior art are listed in the <a href="https://github.com/natalietdg/synod#prior-art--and-the-exact-delta" target="_blank" rel="noopener">README</a>.</p>
+      </div>
+    </div></section>
+
+    <!-- ====== 3 · METHOD ====== -->
+    <section id="method" class="p-sec"><div class="wrap">
+      <h2 class="p-h2"><span class="p-num">3</span>Method</h2>
+      <blockquote class="epigraph">If persuasion isn&rsquo;t the coordination mechanism, what is?</blockquote>
+
+      <div class="p-body">
+        <h3 class="p-h3" id="mechanism"><span class="p-num">3.1</span>Who wins when the agents disagree</h3>
+        <p>Every agent society must answer one question: who wins when the agents disagree? Debate societies answer &ldquo;whoever argues best,&rdquo; and collapse the agents into one shared belief before acting. Synod answers &ldquo;never the best arguer.&rdquo; The judges stay independent, their disagreement stays on the record, and a rule that cannot be argued with commits (Figure&nbsp;1).</p>
+      </div>
+
+      <figure class="fig">
+        <div class="hyp-cmp" data-reveal-stagger>
+          <div class="hc-col">
+            <b>Debate societies</b>
+            <span>agents persuade each other</span><i>↓</i>
+            <span>one shared belief</span><i>↓</i>
+            <span>decision</span>
+          </div>
+          <div class="hc-col hc-synod">
+            <b>Synod</b>
+            <span>judges stay independent</span><i>↓</i>
+            <span>disagreement, preserved</span><i>↓</i>
+            <span>the chair decides: code, not rhetoric</span>
           </div>
         </div>
+        <figcaption><b>Figure 1.</b> Two answers to the coordination question. The general failure is collapsing independent judgments into one belief before the information is in, whether by debate, vote or average.</figcaption>
+      </figure>
+
+      <div class="p-body">
+        <h3 class="p-h3"><span class="p-num">3.2</span>Five judges, one question each</h3>
+        <p>Each judge owns a single question and a single formula, so each is a different <em>decision procedure</em>, not a different voice. One model asked to weigh five perspectives shares one set of biases; five procedures do not.</p>
       </div>
-    </section>
 
-    <!-- ====== THE CREED — the whole idea in four lines, over the council itself ====== -->
-    <div class="creed creed-fused">
-      <div class="creed-art" aria-hidden="true"><div class="council" data-council></div></div>
-      <div class="wrap creed-copy" data-reveal-stagger>
-        <p class="creed-head">Most agent societies divide <em>work</em>. <b>Synod divides judgment.</b></p>
-        <p>Five specialists independently evaluate the same decision.</p>
-        <p>No one persuades anyone. A neutral chair resolves the disagreement — with deterministic code.</p>
-        <p>The winning judgment becomes the action.</p>
-      </div>
-    </div>
-
-    <!-- ====== §01 · THE RESULT ====== -->
-    <section id="claim" class="section-pad"><div class="wrap">
-      <div class="kicker-row"><span class="idx">§01</span><span class="lbl">First proof — disagreement changes the decision</span><span class="ln"></span></div>
-      <p class="anchor-line">Preserving disagreement only matters if it changes outcomes.</p>
-
-      <div class="track-pane" data-track="war">
-        <h2 class="display sec-display">Same opponent. Same scenario. <span class="serif-italic gold">One restarts a war.</span></h2>
-        <p class="hook-line">One head believed the bluff and walked away with nothing.<br/><b>Five checked it and held the line — all ten runs.</b></p>
-        <div class="ledger">
-          <a class="row" href="#evidence"><div class="stat s-walk">WAR</div><div class="desc"><b>A lone commander</b> believes strength that was never there. He breaks off. The war reignites, for nothing.</div></a>
-          <a class="row" href="#evidence"><div class="stat s-close">PEACE</div><div class="desc"><b>The council, same opponent.</b> It checks the claim. The bluff collapses. Peace holds, every time.</div></a>
-          <a class="row" href="#evidence"><div class="stat s-loss">−probe</div><div class="desc">Remove Probe — the judge that buys information — and the council commits before checking. The war comes back.</div></a>
+      <figure class="fig fig-wide">
+        <div class="plate"><div class="council" data-council aria-hidden="true"></div></div>
+        <div class="q5-wrap">
+          <div class="q5" data-reveal-stagger>
+            <div class="q5-i" style="--c:var(--empathy)"><b>Trust</b><span>Infer incentives</span></div>
+            <div class="q5-i" style="--c:var(--battle)"><b>Pressure</b><span>Exploit leverage</span></div>
+            <div class="q5-i" style="--c:var(--probe)"><b>Probe</b><span>Buy information</span></div>
+            <div class="q5-i" style="--c:var(--war)"><b>Frame</b><span>Protect position</span></div>
+            <div class="q5-i" style="--c:var(--risk)"><b>Hedge</b><span>Limit downside</span></div>
+          </div>
+          <div class="flow5" data-reveal>
+            <span>The situation</span><i>↓</i>
+            <span>Five independent judgments</span><i>↓</i>
+            <span>Challenge: disagreement on the record</span><i>↓</i>
+            <span>Belief update · value of information · adaptive weights</span><i>↓</i>
+            <span>Neutral chair</span><i>↓</i>
+            <span class="flow5-end">Decision, or <em>contested</em></span><i>↓</i>
+            <span>Operational plan: each judge drafts their part</span>
+          </div>
         </div>
-        <p class="proof-payoff">The difference wasn't a smarter model — it was preserving disagreement long enough to verify the claim.</p>
-        <a class="result-cta" data-goto="nego">Stress environment №2: <b>the business deal</b> <span class="rc-arr">→</span></a>
+        <figcaption><b>Figure 2.</b> The council and its pipeline. Above, the five judges converging on the chair; below, the order of operations for every round.</figcaption>
+      </figure>
+
+      <div class="p-body">
+        <ul class="arch-b">
+          <li><b style="color:var(--empathy)">Trust</b>: <b>Bayes&rsquo; rule.</b> Every move the opponent makes updates the odds of who they are. Actions count; talk doesn&rsquo;t.</li>
+          <li><b style="color:var(--probe)">Probe</b>: <b>expected value of information.</b> What would knowing more be worth, minus what asking costs? Ask only when it pays.</li>
+          <li><b style="color:var(--battle)">Pressure</b>: <b>immediate payoff</b>, with a discount on the future.</li>
+          <li><b style="color:var(--risk)">Hedge</b>: <b>a minimax blend</b>, part worst case and part expected value.</li>
+          <li><b style="color:var(--war)">Frame</b>: <b>long-horizon value</b>, priced against the risk of blowing up the deal.</li>
+        </ul>
+        <p>Each judge also owns one bounded parameter (Hedge&rsquo;s risk aversion, Probe&rsquo;s information threshold, Pressure&rsquo;s discount). The situation sets them; the engine clamps them to a validated range and logs the choice, so the system adapts without giving up determinism.</p>
+
+        <h3 class="p-h3"><span class="p-num">3.3</span>The chair</h3>
+        <p>Every formula is the most legible member of its family, simple enough for a sceptic to recompute by hand.</p>
+        <ul class="arch-b">
+          <li><b>Scores.</b> Each judge scores every action on [−1,&nbsp;+1]: +1 strongly endorses, −1 strongly opposes, 0 indifferent. Strength is part of the signal.</li>
+          <li><b>Weights.</b> A moderator reads the terrain (never the rationales) and proposes how much each judge should count this round. Code floors each weight at 0 and normalises them to sum to 1.</li>
+          <li><b>Blend.</b> U(a) = Σ w<sub>d</sub>·s<sub>d</sub>(a), a weighted additive model (a linear opinion pool). Chosen over voting because a vote discards magnitude: a judge at −0.9 and one at −0.1 would both just count as &ldquo;against.&rdquo;</li>
+          <li><b>Decision.</b> a* = argmax U(a). No vote, no sampling, no random tie-break.</li>
+          <li><b>Margin and dispersion.</b> m = U(a*) − U(a₂); σ = √(Σ w<sub>d</sub>·(s<sub>d</sub>(a*) − U(a*))²). The preserved disagreement on the winner sits inside the formula.</li>
+          <li><b>Confidence.</b> logistic(α·m − β·σ), with α = 6, β = 4. A clear win raises it; conflict on the winner lowers it.</li>
+          <li><b>Abstention.</b> When m &lt; 0.08 or σ &gt; 0.45, the chair returns <em>contested</em> rather than faking certainty. This is the hook where a human takes the call.</li>
+        </ul>
       </div>
 
-      <div class="track-pane hidden" data-track="nego">
-        <h2 class="display sec-display">Same opponent. Same scenario. <span class="serif-italic gold">One walks with nothing.</span></h2>
-        <p class="hook-line">One head believed the bluff and walked away with <b>$0</b>.<br/><b>Five checked it and closed for $3,000 — all ten runs.</b></p>
-        <div class="ledger">
-          <a class="row" href="#evidence"><div class="stat s-walk">$0</div><div class="desc"><b>A single agent</b> faces a bluffed threat. It believes it. It walks away from a win.</div></a>
-          <a class="row" href="#evidence"><div class="stat s-close">$3,000</div><div class="desc"><b>Synod, the same opponent.</b> It checks the claim. The bluff breaks. The deal closes, every time.</div></a>
-          <a class="row" href="#evidence"><div class="stat s-loss">&minus;$1,606</div><div class="desc">Remove Probe — the judge that buys information — and the council commits before checking. The win turns into nothing.</div></a>
-        </div>
-        <p class="proof-payoff">The difference wasn't a smarter model — it was preserving disagreement long enough to verify the claim.</p>
-        <p class="who-bleeds">Buyers, sales desks, recruiters and founders pay for this every day. <a href="#value">See who, and what it's worth →</a></p>
-        <a class="result-cta" data-goto="war">Stress environment №1: <b>the war room</b> <span class="rc-arr">→</span></a>
+      <blockquote class="pullquote">The models reason. The arithmetic decides.</blockquote>
+
+      <div class="p-body">
+        <h3 class="p-h3"><span class="p-num">3.4</span>Bounded challenge, not debate</h3>
+        <p>Debate exists to expose disagreement, never to persuade the chair. The most-opposed pair of judges exchange one round, and a landed objection may move only the <em>defender&rsquo;s own score</em> on the contested action, clamped to ±0.1 and written to the receipt. A challenge can flip a razor-thin round; it can never stampede the council. Two safety gates guard the edges: walk away when nothing believable beats leaving, and take the sure win on the last round. Every round produces a signed receipt.</p>
+        <aside class="note"><b>Models vs code.</b> Qwen models do the reading and arguing. Belief tracking, value of information, weighting, the decision and the receipt are pure code: same inputs, same bytes.</aside>
+
+        <h3 class="p-h3"><span class="p-num">3.5</span>A worked decision</h3>
+        <p>Figure&nbsp;3 replays one recorded round: what the counterparty did, how each judge scored it, how the chair weighed them, and what followed.</p>
       </div>
+
+      <figure class="fig">
+        <details class="ex-group scene-fold" open>
+          <summary class="brief-label">A recorded decision, step by step <span class="hint">· collapse</span></summary>
+          <div id="scene-council" class="scene-council">
+            <div id="council-tableau" class="tableau"></div>
+            <div id="consequence" class="consequence"></div>
+          </div>
+        </details>
+        <figcaption><b>Figure 3.</b> One recorded round of the running example. The chair&rsquo;s weighing is shown before its call.</figcaption>
+      </figure>
     </div></section>
 
-    <!-- ====== §02 · HOW IT DECIDES (live council tableau) ====== -->
-    <section id="mechanism" class="section-pad"><div class="wrap">
-      <div class="kicker-row"><span class="idx">§02</span><span class="lbl">The hypothesis, in code</span><span class="ln"></span></div>
-      <p class="anchor-line">If persuasion isn&rsquo;t the coordination mechanism, what is?</p>
-      <h2 class="display sec-display">It decides by <span class="serif-italic">disagreement.</span></h2>
-      <h3 class="mp-h">Part one — why persuasion fails</h3>
-      <p class="lede">Every agent society must answer one question: <b>who wins when the agents disagree?</b> Most say: whoever argues best. Synod says: never the best arguer.</p>
-
-      <div class="hyp-cmp" data-reveal-stagger>
-        <div class="hc-col">
-          <b>Debate societies</b>
-          <span>agents persuade each other</span><i>↓</i>
-          <span>one shared belief</span><i>↓</i>
-          <span>decision</span>
-        </div>
-        <div class="hc-col hc-synod">
-          <b>Synod</b>
-          <span>judges stay independent</span><i>↓</i>
-          <span>disagreement, preserved</span><i>↓</i>
-          <span>the chair decides — code, not rhetoric</span>
-        </div>
-      </div>
-      <p class="hc-proof">Measured, not asserted: remove Synod’s argument step — <b>$0</b> changes. Flatten the chair — <b>−$1,123</b>. The chair is causal. Rhetoric isn’t.</p>
-      <p class="hc-general">The general flaw is <b>collapsing independent judgments into one belief before the information is in</b> — by debate, vote, or average. Swap the chair for a majority vote: the council loses <b>$1,113</b> (Exhibit B).</p>
-
-      <h3 class="mp-h">Part two — how Synod coordinates instead</h3>
-      <div class="q5-wrap">
-        <div class="q5" data-reveal-stagger>
-          <div class="q5-i" style="--c:var(--empathy)"><b>Trust</b><span>Infer incentives</span></div>
-          <div class="q5-i" style="--c:var(--battle)"><b>Pressure</b><span>Exploit leverage</span></div>
-          <div class="q5-i" style="--c:var(--probe)"><b>Probe</b><span>Buy information</span></div>
-          <div class="q5-i" style="--c:var(--war)"><b>Frame</b><span>Protect position</span></div>
-          <div class="q5-i" style="--c:var(--risk)"><b>Hedge</b><span>Limit downside</span></div>
-        </div>
-        <div class="flow5" data-reveal>
-          <span>The situation</span><i>↓</i>
-          <span>Five independent judgments</span><i>↓</i>
-          <span>Debate — disagreement on the record</span><i>↓</i>
-          <span>Belief update · value of information · adaptive weights</span><i>↓</i>
-          <span>Neutral chair</span><i>↓</i>
-          <span class="flow5-end">Decision</span><i>↓</i>
-          <span>Operational plan — each judge drafts their part</span>
-        </div>
-      </div>
-
-      <details class="wno-details">
-        <summary>“Why not just ask one model to weigh five perspectives?” <span class="hint">— expand</span></summary>
-        <div class="wno-a"><b>These aren't five opinions — they're five decision procedures.</b> The models reason; code tracks the evidence, weighs the judges, and commits. One model playing five voices shares one set of biases. <b>Synod doesn't.</b></div>
-      </details>
-      <details class="ex-group scene-fold">
-        <summary class="brief-label">Walk one recorded decision, step by step <span class="hint">— expand</span></summary>
-      <div id="scene-council" class="scene-council">
-        <div id="council-tableau" class="tableau"></div>
-        <div id="consequence" class="consequence"></div>
-      </div>
-      </details>
-    </div></section>
-
-    <!-- ====== §02·b · THE WAR ROOM (agent society — tune the judgment) ====== -->
-    <section id="warroom" class="section-pad section-alt"><div class="wrap">
-      <div class="kicker-row"><span class="idx">▶</span><span class="lbl">Run the council</span><span class="ln"></span></div>
-      <p class="anchor-line">You&rsquo;ve read the bet. Now run it yourself.</p>
-      <h2 class="display sec-display">Run the <span class="serif-italic gold">council.</span></h2>
-      <p class="run-sub serif-italic">Watch five independent judgments become one decision.</p>
-      <p class="env-lede"><b>Stress environment №1 — war.</b> Deception, incomplete information, irreversible stakes.</p>
-      <p class="env-lede">This isn’t a scripted demo. You’re watching five judgments stay independent until the chair commits.</p>
+    <!-- ====== FIGURE 4 · INTERACTIVE: THE WAR ROOM ====== -->
+    <section id="warroom" class="p-sec p-interactive"><div class="wrap">
+      <p class="fig-label"><b>Figure 4 (interactive).</b> Run the council yourself. Five independent judgments become one decision, live.</p>
       <div id="live-war" class="track-pane live-panel" data-track="war">
-        <h3 class="live-h">The five judges, in uniform: five generals, one question each — <span class="serif-italic gold">and the chair makes the call.</span></h3>
+        <p class="env-lede"><b>Stress environment 1: an armistice.</b> Deception, incomplete information, irreversible stakes. The five judges appear as five generals, one question each.</p>
         <div id="warroom-body" class="warroom">Convening the war council…</div>
-        <p class="run-next">Next — <b>take a judge away</b> below, and run it again. Then pick a different opponent.</p>
+        <p class="run-next">Next, <b>remove a judge</b> below and run it again. Then pick a different opponent.</p>
 
         <details class="ex-group cap-fold">
-          <summary class="brief-label">Act two — take a judge away and watch what breaks <span class="hint">— expand after your first run</span></summary>
+          <summary class="brief-label">Ablate a judge and watch what breaks <span class="hint">· expand after your first run</span></summary>
         <div class="capability">
           <div class="cap-h"><b>Take a general away and watch what breaks.</b></div>
           <p class="cap-sub">Click a general to remove them. The number: <b>how much of the 3,000 the council won</b>. The bars: how well it read the bluff.</p>
           <div id="cap-demo" class="cap-demo">Loading…</div>
-          <p class="cap-foot"><b>Against a bluffer, Sun Tzu is the one that matters</b> — remove him and the fake threat never gets exposed. A different opponent needs a different general. <span class="hint">You can't know which in advance, so you keep all five.</span></p>
+          <p class="cap-foot"><b>Against a bluffer, Sun Tzu (Probe) is the one that matters.</b> Remove him and the fake threat is never exposed. A different opponent needs a different judge. <span class="hint">You can&rsquo;t know which in advance, so you keep all five.</span></p>
 
           <div class="switch-matrix-wrap">
-            <div class="sm-h"><b>…and against a different opponent, a different general is the decisive one.</b></div>
-            <p class="sm-sub">The same test — remove each general — run against all three kinds of opponent. The one whose removal costs the most changes with who you're facing.</p>
+            <div class="sm-h"><b>Against a different opponent, a different general is decisive.</b></div>
+            <p class="sm-sub">The same test, removing each general, run against all three kinds of opponent. The one whose removal costs the most changes with who you face.</p>
             <div id="switch-matrix" class="switch-matrix">Loading…</div>
           </div>
         </div>
         </details>
       </div>
-      <p class="stop-line">If you stop here, you have the whole idea: <b>judgments stay independent until a deterministic chair commits — and that wins where opponents lie.</b> Everything below is the receipts.</p>
     </div></section>
 
-    <!-- ====== §03 · THE PROCEEDINGS (interactive) ====== -->
-    <section id="proceedings" class="section-pad section-alt proceedings-feature track-pane hidden" data-track="nego"><div class="wrap">
-      <p class="env-lede"><b>Stress environment №2 — the deal.</b> Hidden prices, negotiation pressure, a counterparty who bluffs.</p>
-      <h3 class="live-h">The identical council, closing a business <span class="serif-italic gold">deal.</span></h3>
-      <p class="live-sub">Money is real here. Pick an opponent and run a decision.</p>
+    <!-- ====== FIGURE 4 (alt track) · INTERACTIVE: THE NEGOTIATION ====== -->
+    <section id="proceedings" class="p-sec p-interactive proceedings-feature track-pane hidden" data-track="nego"><div class="wrap">
+      <p class="fig-label"><b>Figure 4 (interactive).</b> The identical council, closing a business deal. Pick an opponent and run a decision.</p>
+      <p class="env-lede"><b>Stress environment 2: a deal.</b> Hidden prices, negotiation pressure, a counterparty who bluffs.</p>
       <div class="cast">
         <span class="cast-lbl">THE TABLE</span>
         <span class="cast-grp"><b>5 judges</b> <span class="cast-sub">the same five, no costumes</span>
@@ -254,7 +260,7 @@
         <button id="guide-btn" class="ghost-btn" title="What everything means">GUIDE</button>
         <span class="hint" id="truth-hint"></span>
       </div>
-      <p class="run-next">Next — try another opponent. Then <b>⚙ compose</b> one nobody pre-wrote.</p>
+      <p class="run-next">Next, try another opponent. Then <b>⚙ compose</b> one nobody pre-wrote.</p>
 
       <!-- Free-text: type a situation in English; the LIVE council reads and evaluates it. -->
       <div id="freetext" class="composer hidden">
@@ -269,7 +275,7 @@
 
       <!-- Composer: dial a counterparty nobody pre-authored; runs on the deterministic engine, free. -->
       <div id="composer" class="composer hidden">
-        <span class="cmp-lbl">BUILD YOUR OWN OPPONENT <span class="hint">— watch the five judges respond to a situation you set · runs locally, free</span></span>
+        <span class="cmp-lbl">BUILD YOUR OWN OPPONENT <span class="hint">· watch the five judges respond to a situation you set · runs locally, free</span></span>
         <div class="cmp-dials">
           <label class="cmp-dial">true ceiling <output id="cmp-res-out">11,500</output>
             <input id="cmp-res" type="range" min="6500" max="14000" step="250" value="11500" /></label>
@@ -299,7 +305,7 @@
         <div class="hud-event" id="hud-event"></div>
       </div>
 
-      <main>
+      <div class="nego-grid">
         <section class="column negotiation">
           <h2 class="sec-head"><span class="sec-no">01</span> Proceedings</h2>
           <div id="scenario-card" class="scenario-card"></div>
@@ -322,245 +328,261 @@
             <div id="terminal-body"></div>
           </div>
         </section>
-      </main>
+      </div>
     </div></section>
 
-    <!-- ====== §04 · THE EVIDENCE ====== -->
-    <section id="evidence" class="section-pad section-alt"><div class="wrap">
-      <div class="kicker-row"><span class="idx">§04</span><span class="lbl">Testing the hypothesis</span><span class="ln"></span></div>
-      <p class="anchor-line">If the bet is right, removing independence should cost money — every time.</p>
-      <h2 class="display sec-display">Filed, sealed, <span class="serif-italic">repeatable.</span></h2>
-      <p class="lede">Seven tests, one question: <b>what happens when independent judgment disappears?</b></p>
-      <div class="ev-headline" data-reveal>
-        <span class="ev-hl-k">If you read one thing</span>
-        <span class="tw">Against a bluff, a lone commander restarts the war. The council keeps the peace — <b>all 10 games</b>. Across every opponent it wins <b>66% more</b>. The exhibits below are the receipts.</span>
-        <span class="tn">Against a bluffer, one agent walks with <b>$0</b>. The council closes <b>$3,000</b> — all 10 games. Across every opponent: <b>$8,968 vs $5,406</b>. The exhibits below are the receipts.</span>
+    <!-- ====== 4 · RESULTS ====== -->
+    <section id="results" class="p-sec"><div class="wrap">
+      <h2 class="p-h2"><span class="p-num">4</span>Results</h2>
+      <blockquote class="epigraph">If the hypothesis is right, removing independence should cost something, every time.</blockquote>
+
+      <div class="p-body" id="claim">
+        <h3 class="p-h3"><span class="p-num">4.1</span>First result: disagreement changes the decision</h3>
+        <p>Preserving disagreement only matters if it changes outcomes. The baseline is deliberately strong: the same engine, the same moves and the same game, with the council removed. One head instead of five.</p>
       </div>
+
+      <figure class="fig">
+        <div class="track-pane" data-track="war">
+          <div class="ledger">
+            <div class="row"><div class="stat s-walk">WAR</div><div class="desc"><b>A lone commander</b> believes strength that was never there, breaks off, and the war reignites for nothing.</div></div>
+            <div class="row"><div class="stat s-close">PEACE</div><div class="desc"><b>The council, same opponent.</b> It checks the claim, the bluff collapses, and peace holds in all ten runs.</div></div>
+            <div class="row"><div class="stat s-loss">−probe</div><div class="desc">Remove Probe, the judge that buys information, and the council commits before checking. The war comes back.</div></div>
+          </div>
+        </div>
+        <div class="track-pane hidden" data-track="nego">
+          <div class="ledger">
+            <div class="row"><div class="stat s-walk">$0</div><div class="desc"><b>A single agent</b> faces a bluffed threat, believes it, and walks away from a win.</div></div>
+            <div class="row"><div class="stat s-close">$3,000</div><div class="desc"><b>Synod, same opponent.</b> It checks the claim, the bluff breaks, and the deal closes in all ten runs.</div></div>
+            <div class="row"><div class="stat s-loss">&minus;$1,606</div><div class="desc">Remove Probe, the judge that buys information, and the council commits before checking. The win turns into nothing.</div></div>
+          </div>
+        </div>
+        <figcaption><b>Table 1.</b> The bluffing opponent, 10 games per condition. The difference is not a smarter model; it is keeping disagreement alive long enough to verify the claim. <a class="result-cta" data-goto="nego" href="#proceedings">Switch the running example →</a></figcaption>
+      </figure>
+
+      <div class="p-body" id="evidence">
+        <h3 class="p-h3"><span class="p-num">4.2</span>The evidence ladder</h3>
+        <p>Seven tests ask one question: <b>what happens when independent judgment disappears?</b> They climb from our own benchmark (A–E) to opponents we did not write (F, the ANAC league) and finally to real humans (G).</p>
+        <aside class="note"><b>Reproducibility.</b> <code>npm run reproduce</code> regenerates every exhibit from fixed seeds, runs the main comparison twice, and asserts the outputs are byte-identical.</aside>
+      </div>
+
       <div class="repro-card">
         <div class="repro-left">
           <span class="repro-badge" id="repro-badge">checking the engine…</span>
           <button class="repro-run" id="repro-run">↻ Re-run the check</button>
         </div>
-        <p class="repro-note"><b>Every figure on this page can be regenerated.</b> The suite is re-made from scratch, twice — the results match to the digit. <span class="hint">(same check as <code>npm run reproduce</code>)</span></p>
+        <p class="repro-note"><b>Every figure on this page can be regenerated.</b> The suite is re-made from scratch, twice, and the results match to the digit. <span class="hint">(same check as <code>npm run reproduce</code>)</span></p>
       </div>
       <p class="ev-frame">
-        <span class="tw">⚔ War view — the same runs, stakes in units.</span>
-        <span class="tn">🤝 Deal view — the same runs, real dollars.</span>
+        <span class="tw">Units: war view, stakes in abstract units.</span>
+        <span class="tn">Units: deal view, real dollars.</span>
       </p>
 
       <div class="exhibit" id="exhibit-a" data-reveal>
-        <div class="brief-label">Exhibit A — does preserving disagreement beat one agent alone?<span class="ex-take">Yes — the gap opens where the opponent lies. The solo agent walks with $0 on the bluff; the council closes all 10 games.</span></div>
-        <p class="ex-q">Same opponent, 10 games each — one strong agent alone vs the five-member council. Taller bar = more won. <span class="hint">The baseline is built to win, not to lose — the same engine with the council removed.</span></p>
+        <div class="brief-label">Exhibit A. Does preserving disagreement beat one agent alone?<span class="ex-take">Yes, and the gap opens where the opponent lies. The solo agent walks with $0 on the bluff; the council closes all 10 games.</span></div>
+        <p class="ex-q">Same opponent, 10 games each: one strong agent alone vs the five-member council. Taller bar = more won. <span class="hint">The baseline is built to win, not to lose: the same engine with the council removed.</span></p>
         <div id="ab-table" class="chart-box">Computing…</div>
-        <p class="ab-a"><b>Yes — and deception is where it shows.</b> <details class="ex-more"><summary>how to read it</summary>Three kinds of opponent. One values the relationship. One has a hidden hard limit. One is bluffing. The “±” is how much the result wobbled between games. Smaller is steadier.</details></p>
+        <p class="ab-a"><b>Yes, and deception is where it shows.</b> <details class="ex-more"><summary>how to read it</summary>Three kinds of opponent. One values the relationship. One has a hidden hard limit. One is bluffing. The &ldquo;±&rdquo; is how much the result varied between games. Smaller is steadier.</details></p>
       </div>
 
       <details class="exhibit">
-        <summary class="brief-label">Exhibit B — is every part pulling its weight? <span class="hint">— expand</span><span class="ex-take">Cut the check-the-claim step: −$1,606, the biggest loss. Cut the argument: $0, by design. Swap the chair for voting: −$1,113.</span></summary>
-        <p class="ex-q">Re-run the same 10, switching off one part each time. A big drop = that part was doing real work.</p>
+        <summary class="brief-label">Exhibit B. Is every part pulling its weight? <span class="hint">· expand</span><span class="ex-take">Cut the check-the-claim step: −$1,606, the largest loss. Cut the argument: $0, by design. Flatten the chair&rsquo;s weights: −$1,123. Replace the chair with a majority vote: −$1,113.</span></summary>
+        <p class="ex-q">Re-run the same 10, switching off one part each time. A large drop means that part was doing real work.</p>
         <div id="ablation-table" class="chart-box">Computing…</div>
-        <p class="ab-a"><b>The “check the claim first” step matters most: −1,606.</b> That's the call that turns a win into a walk. <details class="ex-more"><summary>why the “argue it out” step shows −0 — measured in the engine AND live</summary>We tested this twice. In the engine, removing the argument changes the result by <b>$0</b>. Then we tested it live, as matched pairs. The chair scored the same judges before the argument and after it. Same weights. Only the argument differed. Result, <span id="debate-live-n">in 12 recorded trials</span>: <b>no judge ever moved. The final call never changed.</b> That's the design, not a gap. Each judge is the only voice for its question. So there is nobody to talk around. A well-argued bad idea has no way in. Disagreement is settled by the chair instead. And the chair's weighing IS causal: flatten it and the council loses <b>$1,123</b> (row above). <span class="hint">(trial log: <code>debate-ablation.json</code> · reproduce: <code>npx tsx src/harness/debateAblation.ts</code>)</span></details></p>
+        <p class="ab-a"><b>The &ldquo;check the claim first&rdquo; step matters most: −1,606.</b> That is the call that turns a win into a walk. <details class="ex-more"><summary>why removing the argument step changes nothing, measured in the engine and live</summary>We tested this twice. In the engine, removing the argument changes the result by <b>$0</b>. Then we tested it live, as matched pairs: the chair scored the same judges before and after the argument, with the same weights. Only the argument differed. Result, <span id="debate-live-n">in 12 recorded trials</span>: <b>no judge moved and the final call never changed.</b> This is the design. Each judge is the only voice for its question, so there is nobody to talk around and a well-argued bad idea has no way in. The chair&rsquo;s weighing, by contrast, is causal: flatten it and the council loses <b>$1,123</b>. <span class="hint">(trial log: <code>debate-ablation.json</code> · reproduce: <code>npx tsx src/harness/debateAblation.ts</code>)</span></details></p>
       </details>
 
       <details class="exhibit">
-        <summary class="brief-label">Exhibit C — why keep five, not just the best one? <span class="hint">— expand</span><span class="ex-take">Every judge fails badly in at least one test world. The full council never does. And you can't know in advance which judge you'll need.</span></summary>
+        <summary class="brief-label">Exhibit C. Why keep five, not just the best one? <span class="hint">· expand</span><span class="ex-take">Every judge fails badly in at least one hold-out world. The full council never does, and you can&rsquo;t know in advance which judge you&rsquo;ll need.</span></summary>
         <p class="ex-q">Five worlds written by a different model (Claude) to stress the council. Greener = better; red = wiped out.</p>
         <div id="holdout-table" class="chart-box">Computing…</div>
-        <p class="ab-a"><b>Every single judge goes red in some world, but the council's row never does</b> — that's why you keep all five. <details class="ex-more"><summary>why this is fair — and where it stops</summary>The test worlds came from a different model (Claude), not from Qwen. So the system didn't write its own exam. <b>Honest limit:</b> the 10 games show a result is steady <em>within</em> a world. They don't prove it holds across all real worlds. And five worlds from one author is a small sample. Read the numbers as “stable in these worlds.” Not “proven in general.” Widening this needs a third source, or real transcripts.</details></p>
+        <p class="ab-a"><b>Every single judge goes red in some world, but the council&rsquo;s row never does.</b> <details class="ex-more"><summary>why this is fair, and where it stops</summary>The test worlds came from a different model, so the system did not write its own exam. <b>Limit:</b> ten games show a result is steady <em>within</em> a world, not that it holds across all real worlds, and five worlds from one author is a small sample. Read these as &ldquo;stable in these worlds,&rdquo; not &ldquo;proven in general.&rdquo;</details></p>
       </details>
 
       <details class="ex-group">
-        <summary class="brief-label">Two more checks — one judge alone · the adaptive dials <span class="hint">— expand</span></summary>
-<details class="exhibit">
-        <summary class="brief-label">Exhibit D — why not just one judge? <span class="hint">— expand</span><span class="ex-take">One good judge matches the council most days. But you'd have to pick it in advance. The council never has to.</span></summary>
-        <p class="ex-q">The same 10 games, but decided by <b>one judge alone</b> each time, vs the full council (the chair adapts). Longer bar = more won.</p>
+        <summary class="brief-label">Two further checks: one judge alone · the adaptive parameters <span class="hint">· expand</span></summary>
+      <details class="exhibit">
+        <summary class="brief-label">Exhibit D. Why not just one judge? <span class="hint">· expand</span><span class="ex-take">One good judge matches the council on this set, but you would have to pick it in advance. The council never has to.</span></summary>
+        <p class="ex-q">The same 10 games decided by <b>one judge alone</b> each time, vs the full council. Longer bar = more won.</p>
         <div id="general-bench" class="chart-box">Computing…</div>
-        <p class="ab-a"><b>The council beats four of five judges and ties the fifth</b> — without ever guessing which one to bet on. <details class="ex-more"><summary>the honest tie</summary>The judge that ties here is exactly the one Exhibit C breaks. On this tuned set, a probe-leaning general can match the council. The council's real edge is robustness. It never craters across the hold-out worlds. Every single general eventually does.</details></p>
+        <p class="ab-a"><b>The council beats four of five judges and ties the fifth</b>, without guessing which one to back. <details class="ex-more"><summary>the tie</summary>The judge that ties here is exactly the one Exhibit C breaks. On this tuned set a probe-leaning judge can match the council; the council&rsquo;s edge is robustness across the hold-out worlds.</details></p>
       </details>
 
       <details class="exhibit">
-        <summary class="brief-label">Exhibit E — does the adaptive policy earn its place? <span class="hint">— expand</span><span class="ex-take">Yes. Judges that adjust to the situation beat fixed settings by $1,584.</span></summary>
-        <p class="ex-q">Each judge has a few dials. How cautious Hedge is. How eager Probe is to ask. The situation sets them, within hard limits. Compared here to <b>leaving the dials fixed</b> — same tests.</p>
+        <summary class="brief-label">Exhibit E. Does the adaptive policy earn its place? <span class="hint">· expand</span><span class="ex-take">Yes. Judges whose parameters adjust to the situation beat fixed settings by $1,584.</span></summary>
+        <p class="ex-q">The situation sets each judge&rsquo;s parameters within hard limits. Compared here to <b>leaving them fixed</b> on the same tests.</p>
         <div id="adaptive-bench" class="chart-box">Computing…</div>
-        <p class="ab-a"><b>Adjusting to the situation beats fixed dials by 1,584</b> (8,968 vs 7,384). <details class="ex-more"><summary>why this is a real delta</summary>The situation sets each judge's dials, within hard limits. The engine checks and applies them. This measures what that adjustment buys over never touching the dials. A real component, not a relabel.</details></p>
+        <p class="ab-a"><b>Adjusting to the situation beats fixed parameters by 1,584</b> (8,968 vs 7,384). <details class="ex-more"><summary>why this is a real delta</summary>The engine checks and clamps each adjustment. This measures what that adjustment buys over never touching the parameters.</details></p>
       </details>
       </details>
 
-      <p class="ev-external" data-reveal><b>A benchmark is not the real world.</b> So the ladder ends outside our control: the literature's negotiators, the real league — and finally, 4,277 real humans.</p>
+      <div class="p-body">
+        <p class="ev-external"><b>A benchmark is not the real world.</b> So the ladder ends outside our control: negotiators from the literature, the real league, and finally 4,277 real humans.</p>
+      </div>
 
-<details class="exhibit">
-        <summary class="brief-label">Exhibit F — opponents we didn't write (from the literature) <span class="hint">— expand</span><span class="ex-take">Three classic bots from the literature: we win one, tie one, lose one — the loss shown. Synod's edge appears only when the opponent hides something.</span></summary>
-        <p class="ex-q">Three classic negotiators from the research field (Faratin 1998 — the standard ANAC baselines). They concede on a clock. They hide nothing. We didn't write them.</p>
+      <details class="exhibit">
+        <summary class="brief-label">Exhibit F. Opponents we didn&rsquo;t write, from the literature <span class="hint">· expand</span><span class="ex-take">Three classic negotiators: Synod wins against one, ties one, loses narrowly to one. Its edge appears only when the opponent hides something.</span></summary>
+        <p class="ex-q">Three time-dependent negotiators from the field (Faratin et al. 1998, the standard ANAC baselines). They concede on a clock and hide nothing.</p>
         <div id="anac-bench" class="chart-box">Computing…</div>
-        <p class="ab-a"><b>Roughly a tie — the honest, expected result:</b> these opponents hide nothing, so checking buys little. <details class="ex-more"><summary>what this test found — and fixed</summary>Synod beats the stubborn one, ties the eager one, and loses a little to the steady one — it scouted an opponent with no secret. This test exposed a real flaw. The council used to hold past the final round. Live offers died on the table. We added a <b>deadline rule</b>: on the last round, take any offer that beats walking. Then we re-ran everything. Every existing exhibit came back byte-identical. Outside opponents finding a real bug is exactly what outside tests are for.</details></p>
-</details>
+        <p class="ab-a"><b>Roughly a tie, the expected result:</b> these opponents hide nothing, so checking buys little. <details class="ex-more"><summary>what this test found, and fixed</summary>Synod beats the stubborn one, ties the eager one, and loses a little to the steady one, because it scouted an opponent with no secret. The test also exposed a real flaw: the council used to hold past the final round and live offers died on the table. We added a <b>deadline rule</b> (on the last round, take any offer that beats walking) and re-ran everything. Every existing exhibit came back byte-identical.</details></p>
+      </details>
 
       <div class="exhibit" id="exhibit-league" data-reveal>
-        <div class="brief-label">The real league — ANAC entrants, including the champion<span class="ex-take">Synod negotiated against real competition entrants — nobody knew anyone's limits. It closed against the league winner, $3,300 of the $4,000 on the table, every game.</span></div>
-        <p class="ex-q">ANAC is the international contest where negotiation programs play each other. Synod is selling; <b>$4,000 of profit is on the table</b>.</p>
+        <div class="brief-label">The ANAC league: real entrants, including the champion<span class="ex-take">Synod negotiated against real competition entrants with no one knowing anyone&rsquo;s limits. It closed against the league winner at $3,300 of the $4,000 available, every game.</span></div>
+        <p class="ex-q">ANAC is the international competition where negotiation programs play each other. Synod is selling; <b>$4,000 of surplus is on the table</b>.</p>
         <div id="vp-anl" class="vp-anl">loading recorded results…</div>
       </div>
 
       <div class="exhibit ex-climax" id="exhibit-g" data-reveal>
-        <div class="brief-label">Exhibit G — the final rung: does the judgment transfer to real humans?<span class="ex-take">4,277 real human negotiations — no simulations. Replayed on the humans' own deals, Synod's judgment separated stronger outcomes from weaker ones. <i>(Stanford's CraigslistBargain corpus)</i></span></div>
+        <div class="brief-label">Exhibit G. Does the judgment transfer to real humans?<span class="ex-take">4,277 real human negotiations from Stanford&rsquo;s CraigslistBargain corpus. Replayed on the humans&rsquo; own deals, Synod&rsquo;s judgment separated stronger outcomes from weaker ones.</span></div>
         <div id="transcripts-panel" class="chart-box">loading the recorded analysis…</div>
-        <p class="ab-a"><details class="ex-more"><summary>what this can and can't claim</summary>A replay can't claim Synod would have won more — change one move and the whole conversation changes. So no counterfactuals. We only use the humans' own outcomes: every deal where a real seller accepted a buyer's offer, split by whether Synod — replaying the same buyer's offers — would also have accepted. The gap between those groups is the finding. Prices map into Synod's native band by a fixed, disclosed rule. Reading real humans is rung three; running inside live human deals is the step that remains.</details></p>
+        <p class="ab-a"><details class="ex-more"><summary>what this can and can&rsquo;t claim</summary>A replay can&rsquo;t claim Synod would have won more: change one move and the whole conversation changes. So there are no counterfactuals. We use only the humans&rsquo; own outcomes: every deal where a real seller accepted a buyer&rsquo;s offer, split by whether Synod, replaying the same buyer&rsquo;s offers, would also have accepted. The gap between those groups is the finding. Prices map into Synod&rsquo;s native band by a fixed, disclosed rule.</details></p>
       </div>
 
-      <p class="ev-takeaway" data-reveal><b>The takeaway: the bet holds.</b> Synod's edge comes from preserving disagreement until resolution — five judgments held apart until the chair commits, instead of collapsed into one voice too early.</p>
+      <div class="p-body">
+        <p class="ev-takeaway"><b>Summary.</b> The hypothesis holds where it predicts it should: the council&rsquo;s advantage comes from holding five judgments apart until the chair commits, and it appears when the other side hides something. Where nothing is hidden, it roughly ties.</p>
+      </div>
+    </div></section>
+
+    <!-- ====== 5 · DISCUSSION ====== -->
+    <section id="discussion" class="p-sec"><div class="wrap">
+      <h2 class="p-h2"><span class="p-num">5</span>Discussion</h2>
+      <blockquote class="epigraph">The room argues. The chair reads the terrain. The decision commits.</blockquote>
+
+      <div class="p-body" id="value">
+        <h3 class="p-h3"><span class="p-num">5.1</span>Two mistakes a single decider makes</h3>
+        <p>A single decider, human or model, makes the same two mistakes in hard negotiations. It <b>believes what the other side says</b>, and it <b>wants the deal too much to walk away</b>. So it pays for fake threats and gives up on winnable deals. The council separates those failures into roles: one judge&rsquo;s whole job is to say &ldquo;prove it,&rdquo; another&rsquo;s is to ask &ldquo;what if we&rsquo;re wrong?&rdquo;, and the chair decides who is right this time.</p>
+        <p>The same structure appears wherever someone commits before uncertainty is resolved: &ldquo;best and final offer&rdquo; in procurement, &ldquo;I have another offer&rdquo; in hiring, &ldquo;there&rsquo;s another interested buyer&rdquo; in acquisitions, an insurance claim negotiated against someone who knows more. In each, the value lies in the gap between what the other side claims and what is true. Where nothing is hidden there is no gap, and Exhibit F shows the council roughly ties.</p>
+
+        <h3 class="p-h3"><span class="p-num">5.2</span>Preserved disagreement as deliberate friction</h3>
+        <p>Most AI advice removes friction: it resolves doubt and hands over a single confident answer. That is convenient in the moment and may be corrosive over years, because the person never rehearses the judgment the system performs for them. Synod&rsquo;s design adds friction in three specific places. It <b>surfaces the split</b> instead of hiding it; it <b>prices information</b>, so &ldquo;check before you commit&rdquo; is an explicit, visible move; and it <b>abstains</b> on close calls, returning them to the person with the disagreement attached.</p>
+        <p>These map onto interventions already studied on the human side: cognitive forcing functions <a class="cite" href="#ref-6">[6]</a> and explanations framed as questions <a class="cite" href="#ref-8">[8]</a>. The difference is that Synod&rsquo;s friction is a property of how the system decides, not a layer added to its interface.</p>
+        <aside class="note"><b>The human keeps the gavel.</b> After the chair commits, the judge that owned the winning question drafts that part of the plan. Probe writes the reconnaissance, Trust the back-channel, Hedge the fallback. The plan stays readable to the person who signs it.</aside>
+
+        <h3 class="p-h3" id="study"><span class="p-num">5.3</span>Proposed study: does visible disagreement protect human judgment?</h3>
+        <p>Everything above measures machines. The question that matters for people is whether advice of this shape <em>strengthens or weakens the advisee</em> over time. We propose a longitudinal, between-subjects study.</p>
+        <table class="study">
+          <caption><b>Table 2.</b> Proposed design (not yet run).</caption>
+          <tbody>
+            <tr><th>Task</th><td>Participants negotiate repeated buyer–seller scenarios, some with a bluffing counterparty, over several weeks.</td></tr>
+            <tr><th>Conditions</th><td>(a) no AI · (b) one fluent AI advisor giving a single recommendation · (c) the Synod council, showing its split and abstaining on close calls.</td></tr>
+            <tr><th>Immediate measures</th><td>Outcome against bluffs and honest opponents; over-reliance (following the AI when it is wrong); calibration of the participant&rsquo;s own confidence.</td></tr>
+            <tr><th>Long-term measures</th><td>Unaided bluff detection at the start, middle and end, with the AI removed: does the skill grow, hold, or atrophy under each condition?</td></tr>
+            <tr><th>Early warning signal</th><td>Whether time-to-decision and rate of independent checking fall before unaided performance does, as a leading indicator of slow skill loss.</td></tr>
+          </tbody>
+        </table>
+        <p>The prediction is that condition (b) gives the best short-term outcomes and the steepest decline in unaided judgment, while (c) gives slightly worse short-term speed and preserves the skill. If that holds, preserved disagreement is a design pattern for AI that helps people stay capable, not just a better negotiator.</p>
+      </div>
+    </div></section>
+
+    <!-- ====== 6 · LIMITATIONS ====== -->
+    <section id="limitations" class="p-sec"><div class="wrap">
+      <h2 class="p-h2"><span class="p-num">6</span>Limitations</h2>
+      <div class="p-body">
+        <div class="validity-note">
+          <span class="vn-lbl">What this paper shows, and what it doesn&rsquo;t</span>
+          <div class="vn-cols">
+            <ul class="vn-list vn-yes">
+              <li>Deterministic engine: two runs, byte-identical</li>
+              <li>Hold-out worlds written by a different lab&rsquo;s model</li>
+              <li>Textbook opponents and real ANAC league entrants</li>
+              <li>Judgment read against 4,277 real human negotiations</li>
+            </ul>
+            <ul class="vn-list vn-no">
+              <li>No human participants have used Synod. Every claim about protecting human judgment is a hypothesis for Section&nbsp;5.3.</li>
+              <li>Deciding <em>inside</em> live human deals has not been tested; it needs a deployment.</li>
+              <li>Five hold-out worlds from one author is a small sample.</li>
+            </ul>
+          </div>
+          <p class="vn-claim">The supported claim: <b>the council beats one agent in every environment we can currently test, and ties where nothing is hidden.</b></p>
+        </div>
+      </div>
+    </div></section>
+
+    <!-- ====== REFERENCES ====== -->
+    <section id="references" class="p-sec"><div class="wrap">
+      <h2 class="p-h2">References</h2>
+      <ol class="refs">
+        <li id="ref-1">Du, Y., Li, S., Torralba, A., Tenenbaum, J. B., &amp; Mordatch, I. (2023). Improving factuality and reasoning in language models through multiagent debate. <a href="https://arxiv.org/abs/2305.14325" target="_blank" rel="noopener">arXiv:2305.14325</a>.</li>
+        <li id="ref-2">Irving, G., Christiano, P., &amp; Amodei, D. (2018). AI safety via debate. <a href="https://arxiv.org/abs/1805.00899" target="_blank" rel="noopener">arXiv:1805.00899</a>.</li>
+        <li id="ref-3">Khan, A., et al. (2024). Debating with more persuasive LLMs leads to more truthful answers. <a href="https://arxiv.org/abs/2402.06782" target="_blank" rel="noopener">arXiv:2402.06782</a>.</li>
+        <li id="ref-4">Faratin, P., Sierra, C., &amp; Jennings, N. R. (1998). Negotiation decision functions for autonomous agents. <i>Robotics and Autonomous Systems</i>, 24(3–4).</li>
+        <li id="ref-5">Bansal, G., et al. (2021). Does the whole exceed its parts? The effect of AI explanations on complementary team performance. <i>CHI 2021</i>.</li>
+        <li id="ref-6">Buçinca, Z., Malaya, M. B., &amp; Gajos, K. Z. (2021). To trust or to think: cognitive forcing functions can reduce overreliance on AI in AI-assisted decision-making. <i>CSCW 2021</i>.</li>
+        <li id="ref-7">Pataranutaporn, P., Liu, R., Finn, E., &amp; Maes, P. (2023). Influencing human–AI interaction by priming beliefs about AI can increase perceived trustworthiness, empathy and effectiveness. <i>Nature Machine Intelligence</i>, 5.</li>
+        <li id="ref-8">Danry, V., Pataranutaporn, P., Mao, Y., &amp; Maes, P. (2023). Don&rsquo;t just tell me, ask me: AI systems that intelligently frame explanations as questions improve human logical discernment accuracy over causal AI explanations. <i>CHI 2023</i>.</li>
+        <li id="ref-9">He, H., Chen, D., Balakrishnan, A., &amp; Liang, P. (2018). Decoupling strategy and generation in negotiation dialogues (CraigslistBargain). <i>EMNLP 2018</i>.</li>
+      </ol>
+    </div></section>
+
+    <!-- ====== APPENDIX ====== -->
+    <section id="architecture" class="p-sec p-appendix"><div class="wrap">
+      <h2 class="p-h2"><span class="p-num">A</span>Appendix: system and access</h2>
+      <div class="p-body">
+        <p>The architecture follows from the hypothesis. If persuasion can&rsquo;t be trusted, the chair is deterministic. If judgments must stay independent, no judge shares another&rsquo;s belief. If a model shouldn&rsquo;t decide, arithmetic commits. If every call must be auditable, seeds are fixed and receipts are signed.</p>
+      </div>
+
+      <figure class="fig">
+        <div class="arch-d" data-reveal>
+          <div class="ad-row ad-top"><b>THE PAGE YOU&rsquo;RE ON</b><span>plain JavaScript · each round streams in live</span></div>
+          <div class="ad-arr">↕ JSON + live stream</div>
+          <div class="ad-row ad-mid"><b>THE BACKEND</b><span>Node + TypeScript</span></div>
+          <div class="ad-split">
+            <div class="ad-box ad-code">
+              <b>THE ENGINE: pure code, never a model</b>
+              <span>tracks the belief · prices the questions · weighs the judges · picks the winner · signs the receipt</span>
+              <i>same inputs, same bytes, every time</i>
+            </div>
+            <div class="ad-bound">models<br/>reason<br/>·<br/>code<br/>decides</div>
+            <div class="ad-box ad-qwen">
+              <b>QWEN CLOUD: the reasoning</b>
+              <span>five judges read &amp; argue (qwen-turbo) · judgment calls &amp; the plan (qwen-max)</span>
+              <i>structured tool-calls, schema-checked</i>
+            </div>
+          </div>
+          <div class="ad-feet">
+            <div class="ad-foot"><b>RECORDS</b><span>no database, on purpose: fixed seeds + signed JSON anyone can regenerate</span></div>
+            <div class="ad-foot"><b>MCP</b><span>7 tools · any AI assistant can consult the council</span></div>
+            <div class="ad-foot"><b>NegMAS</b><span>Synod runs inside the ANAC competition platform</span></div>
+          </div>
+        </div>
+        <figcaption><b>Figure A1.</b> Where it runs. The load-bearing boundary is between models, which reason, and code, which decides.</figcaption>
+      </figure>
+
+      <figure class="fig">
+        <div class="mcp-panel">
+          <div class="mcp-h">Any AI assistant can consult the council through <b>seven MCP tools</b>.</div>
+          <p class="mcp-sub">Click a <b>▶ live</b> tool to run it now.</p>
+          <div id="mcp-tools" class="mcp-tools">loading the tool catalog…</div>
+          <div id="mcp-io" class="mcp-io"></div>
+          <div id="mcp-agent" class="mcp-agent"></div>
+        </div>
+        <figcaption><b>Figure A2 (interactive).</b> The council as a tool. Includes a recorded transcript of an assistant consulting it unprompted.</figcaption>
+      </figure>
 
       <details class="prov-details">
-        <summary><span class="brief-label" style="margin:0;">Provenance <span class="hint">who authored each side · what's deterministic · what commit</span></span></summary>
+        <summary><span class="brief-label" style="margin:0;">Provenance <span class="hint">who authored each side · what&rsquo;s deterministic · which commit</span></span></summary>
         <div id="provenance-card" class="prov-card"></div>
       </details>
-
     </div></section>
 
-    <!-- ====== §05 · WHY IT MATTERS (the value proposition) ====== -->
-    <section id="value" class="section-pad"><div class="wrap">
-      <div class="kicker-row"><span class="idx">§05</span><span class="lbl">Why it matters — the cost of committing too early</span><span class="ln"></span></div>
-      <p class="anchor-line">A bet is worth money when committing early is expensive.</p>
-      <h2 class="display sec-display">Why this is <span class="serif-italic gold">worth money.</span></h2>
-      <p class="lede">Companies don’t lose money because they’re dumb. They lose it by committing too early — believing a story before checking it.</p>
-
-      <h3 class="vp-h">The problem — and what Synod changes</h3>
-      <div class="vp-problem">
-        <p>One decider makes the same two mistakes in every hard negotiation: it <b>believes what the other side says</b>, and it <b>wants the deal too much to walk away</b>. So it pays for fake threats, and gives up on winnable deals.</p>
-        <p class="vp-fix">The council fixes both. One judge's whole job is to say <em>"prove it."</em> Another's is to say <em>"what if we're wrong?"</em> The chair decides who's right — this time.</p>
-      </div>
-
-      <h3 class="vp-h">One failure mode, six surfaces</h3>
-      <p class="vp-sub">Someone commits before the uncertainty is resolved. Synod is paid for <b>the gap between what the other side claims and what's true</b>.</p>
-      <div class="vp-grid" data-reveal-stagger>
-        <div class="vp-card"><div class="vp-ind">&ldquo;Best and final offer.&rdquo;</div><p>It usually isn't — and procurement signs anyway. The council works out what they'd actually accept, first.</p></div>
-        <div class="vp-card"><div class="vp-ind">&ldquo;We have a cheaper quote elsewhere.&rdquo;</div><p>The oldest trick in selling. Test it before you cut your price.</p></div>
-        <div class="vp-card"><div class="vp-ind">&ldquo;I have another offer.&rdquo;</div><p>Real, or a bargaining move? Every hire and every counter-offer pays for guessing wrong.</p></div>
-        <div class="vp-card"><div class="vp-ind">&ldquo;There's another interested buyer.&rdquo;</div><p>M&amp;A: the rarest deals, the most at stake. That claim deserves a test, not a better price.</p></div>
-        <div class="vp-card"><div class="vp-ind">&ldquo;That's what the claim is worth.&rdquo;</div><p>Every payout is a negotiation with someone who knows more than you — small overpayments, thousands of times over.</p></div>
-        <div class="vp-card"><div class="vp-ind">&ldquo;Back off — or else.&rdquo;</div><p>The war room isn't just a story. The same bluff-or-real call, at the highest stakes there are.</p></div>
-      </div>
-      <p class="vp-take">The price of one resolved bluff is already measured — <b>$3,000 instead of $0</b> (Exhibit A). Every table above repeats it.</p>
-      <p class="vp-null">And where the other side hides nothing, there's no gap to be paid for — Synod roughly ties, and we measured that too (Exhibit F). We sell the gap, not magic.</p>
-
-      <h3 class="vp-h">How you'd actually use it</h3>
-      <p class="vp-sub">Wherever a commitment is expensive to unwind, the council goes in front of it.</p>
-      <div class="vp-adopt">
-        <div class="vp-lane"><b>Your AI asks it for advice.</b> Any AI assistant can call Synod as a tool. We recorded one doing exactly that, unprompted. <a href="#architecture">See the transcript ↓</a></div>
-      </div>
-
-    </div></section>
-
-    <!-- ====== §06 · ARCHITECTURE ====== -->
-    <section id="architecture" class="section-pad"><div class="wrap">
-      <div class="kicker-row"><span class="idx">§06</span><span class="lbl">Architecture — why it follows from the bet</span><span class="ln"></span></div>
-      <p class="anchor-line">If the bet is right, the architecture follows from it.</p>
-      <h2 class="display sec-display">The society decides; <span class="serif-italic">the human keeps the gavel.</span></h2>
-
-      <p class="arch-flow">situation <i>→</i> five judges, in parallel <i>→</i> disagreement, on record <i>→</i> deterministic chair <i>→</i> <b>one committed decision</b></p>
-      <p class="arch-key">The key idea: the bet, built as structure — no persuasion channel exists. Five independent judgments, resolved by arithmetic into one decision.</p>
-      <ul class="arch-chain">
-        <li>If persuasion can't be trusted — <b>therefore the chair is deterministic.</b></li>
-        <li>If judgments must stay independent — <b>therefore no judge shares another's belief.</b></li>
-        <li>If a model shouldn't decide — <b>therefore arithmetic commits.</b></li>
-        <li>If every call must be auditable — <b>therefore seeds are fixed and receipts are signed.</b></li>
-      </ul>
-
-      <h3 class="mp-h">How they discuss and debate</h3>
-      <p class="arch-q">If judgments must stay independent — therefore debate exists to expose disagreement, never to persuade the chair. One exception, and it's bounded: the most-opposed pair exchange one round, and a landed objection may move the <em>defender's own score</em> on the contested action — clamped to ±0.1, on the receipt. So a challenge can flip a razor-thin round; it can never stampede the council. Measured: in <b>12</b> live matched-pair trials none was close enough to flip, and removing the chair costs <b>$1,123</b>. <b>Persuasion isn't how Synod reaches agreement. Arbitration is.</b></p>
-      <p class="arch-triad">The room argues.<br/>The chair reads the terrain.<br/>The decision commits.</p>
-
-      <p class="arch-q">After the chair commits, <b>the judge that owned the winning question drafts that part of the operational plan</b> — Probe writes the reconnaissance, Trust the back-channel, Hedge the fallback.</p>
-
-      <h3 class="mp-h">Why use math?</h3>
-      <p class="arch-q">If disagreement is preserved — therefore something rhetoric-proof must resolve it. Arithmetic gives three things a model can't: the same answer every time, immunity to rhetoric, and a visible trail — you can see exactly which judge, at what weight, decided. <b>The models reason. The arithmetic decides.</b></p>
-
-      <h3 class="mp-h">Each judge's math</h3>
-      <p class="arch-q">If each judge owns one question — therefore each owns one formula:</p>
-      <ul class="arch-b">
-        <li><b style="color:var(--empathy)">Trust</b> — <b>Bayes' rule.</b> Every move the opponent makes updates the odds of who they are — actions only, talk doesn't count. Trust plays what fits the most likely opponent.</li>
-        <li><b style="color:var(--probe)">Probe</b> — <b>Expected Value of Information.</b> What would knowing more be worth, minus what asking costs? Ask only when it pays.</li>
-        <li><b style="color:var(--battle)">Pressure</b> — <b>immediate payoff</b>, with a discount on the future. How much is on the table right now?</li>
-        <li><b style="color:var(--risk)">Hedge</b> — <b>the minimax blend:</b> part worst case, part expected value. How bad does it get if we're wrong?</li>
-        <li><b style="color:var(--war)">Frame</b> — <b>long-horizon value</b>, priced against the risk of blowing up the deal.</li>
-        <li><b>The chair</b> — takes the moderator's weights, multiplies each judge's score, and <b>the highest total wins</b>.</li>
-      </ul>
-      <p class="arch-q">Two safety gates guard the edges — walk away when nothing believable beats leaving, and take the sure win on the last round. Then the receipt is signed.</p>
-
-      <h3 class="mp-h">The chair's math, written out</h3>
-      <p class="arch-q">Every formula is the most legible member of its family — simple enough for a skeptic to recompute by hand:</p>
-      <ul class="arch-b">
-        <li><b>The scores</b> — each judge scores <em>every</em> action on [−1, +1]: <b>+1</b> = this doctrine strongly endorses taking that action, <b>−1</b> = strongly opposes it, <b>0</b> = indifferent. How strongly is part of the signal.</li>
-        <li><b>The moderator</b> — reads the terrain and proposes how much each judge's lens should count this round. Code then floors each weight at 0 and divides by the sum, so the five weights always add to 1 — each is a plain share of influence.</li>
-        <li><b>The blend</b> — U(a) = Σ w<sub>d</sub>·s<sub>d</sub>(a): each action's total is every judge's score on it × that judge's weight, summed. A <em>weighted additive model</em> (multi-attribute utility theory; a linear opinion pool in forecast aggregation). Chosen over voting because a vote discards magnitude — a judge at −0.9 and one at −0.1 both just count as "against." Here, you can point at exactly how much each judge contributed to each action's total.</li>
-        <li><b>The decision</b> — the <em>maximum-utility decision rule</em>: a* = argmax U(a), the action with the highest total. No vote, no sampling, no tie-break randomness.</li>
-        <li><b>The margin</b> — m = U(a*) − U(a₂). How clearly the winner beat the runner-up.</li>
-        <li><b>The dispersion</b> — σ = √(Σ w<sub>d</sub>·(s<sub>d</sub>(a*) − U(a*))²). The preserved disagreement on the winner, inside the formula — not a footnote.</li>
-        <li><b>The confidence</b> — logistic(α·m − β·σ), with α = 6, β = 4. A clear win raises it; conflict on the winner lowers it.</li>
-        <li><b>The abstention</b> — deadlock when m &lt; 0.08 (photo-finish) or σ &gt; 0.45 (conflicted winner). The chair says <em>contested</em> rather than faking certainty.</li>
-        <li><b>The guard on debate</b> — a landed objection may move the defender's own score, clamped to ±0.1: a judge can be persuaded, never steamrolled.</li>
-      </ul>
-
-      <h3 class="mp-h">Where it runs</h3>
-      <!-- The system, in one picture: the load-bearing boundary is models ⟷ code. -->
-      <div class="arch-d" data-reveal>
-        <div class="ad-row ad-top"><b>THE PAGE YOU'RE ON</b><span>plain JavaScript · each round streams in live</span></div>
-        <div class="ad-arr">↕ JSON + live stream</div>
-        <div class="ad-row ad-mid"><b>THE BACKEND</b><span>Node + TypeScript</span></div>
-        <div class="ad-split">
-          <div class="ad-box ad-code">
-            <b>THE ENGINE — pure code, never a model</b>
-            <span>tracks the belief · prices the questions · weighs the judges · picks the winner · signs the receipt</span>
-            <i>same inputs, same bytes, every time</i>
-          </div>
-          <div class="ad-bound">models<br/>reason<br/>·<br/>code<br/>decides</div>
-          <div class="ad-box ad-qwen">
-            <b>QWEN CLOUD — the reasoning</b>
-            <span>five judges read &amp; argue (qwen-turbo) · judgment calls &amp; the war plan (qwen-max)</span>
-            <i>structured tool-calls, schema-checked</i>
-          </div>
-        </div>
-        <div class="ad-feet">
-          <div class="ad-foot"><b>RECORDS</b><span>no database, on purpose — fixed seeds + signed JSON anyone can regenerate</span></div>
-          <div class="ad-foot"><b>MCP DOOR</b><span>7 tools · any AI can consult the council</span></div>
-          <div class="ad-foot"><b>NegMAS DOOR</b><span>Synod sits inside the ANAC competition platform</span></div>
-        </div>
-      </div>
-
-      <div class="mcp-panel">
-        <div class="mcp-h">Any AI can consult the council through <b>seven MCP tools</b>.</div>
-        <p class="mcp-sub">Click a <b>▶ live</b> one to run it now.</p>
-        <div id="mcp-tools" class="mcp-tools">loading the tool catalog…</div>
-        <div id="mcp-io" class="mcp-io"></div>
-        <div id="mcp-agent" class="mcp-agent"></div>
-      </div>
-
-      <div class="validity-note">
-        <span class="vn-lbl">WHAT THIS PAGE PROVES — AND WHAT IT DOESN’T</span>
-        <div class="vn-cols">
-          <ul class="vn-list vn-yes">
-            <li>Deterministic engine — two runs, byte-identical</li>
-            <li>Hold-out worlds authored by a rival lab’s model</li>
-            <li>Textbook opponents and real ANAC league entrants</li>
-            <li>Read against 4,277 real human negotiations</li>
-          </ul>
-          <ul class="vn-list vn-no">
-            <li>Deciding <em>inside</em> live human deals — the one claim still unearned. It needs a deployment, not more code.</li>
-          </ul>
-        </div>
-        <p class="vn-claim">The honest claim: <b>the council beats one agent in every environment we can test.</b></p>
-      </div>
-
-      <p class="prior-art">Standing on named prior art — <b>ANAC / BOA</b> negotiation agents, <b>Bayesian opponent modeling</b>, and the <b>debate line</b>: <a href="https://arxiv.org/abs/2305.14325" target="_blank" rel="noopener">Du et al. 2023</a>, <a href="https://arxiv.org/abs/1805.00899" target="_blank" rel="noopener">Irving et al. 2018</a>, <a href="https://arxiv.org/abs/2402.06782" target="_blank" rel="noopener">Khan et al. 2024</a> — exact deltas in the <a href="https://github.com/natalietdg/synod#prior-art--and-the-exact-delta" target="_blank" rel="noopener">README</a>.</p>
-
-    </div></section>
+    </main>
 
     <footer class="site-footer">
       <div class="ft">
-        <div class="ftmark">Most agent societies debate until they agree.<br>SYNOD lets agents disagree —<br>then decides.</div>
-        <div class="ftcols faint">Qwen Global AI Hackathon<br>Track 3 · MMXXVI<br><a href="https://github.com/natalietdg/synod" target="_blank" rel="noopener">github.com/natalietdg/synod</a></div>
+        <div class="ftmark">Most agent societies debate until they agree.<br>SYNOD lets agents disagree,<br>then decides.</div>
+        <div class="ftcols faint">Natalie Leong · 2026<br>Built for the Qwen Global AI Hackathon, Track 3<br><a href="https://github.com/natalietdg/synod" target="_blank" rel="noopener">github.com/natalietdg/synod</a></div>
       </div>
     </footer>
 
+    <script>
+      // Theme toggle; storage can throw in private windows, so the page works without it.
+      document.getElementById("theme-toggle").addEventListener("click", () => {
+        const root = document.documentElement;
+        const next = root.dataset.theme === "dark" ? "light" : "dark";
+        root.dataset.theme = next;
+        try { localStorage.setItem("synod-theme", next); } catch (e) {}
+      });
+    </script>
     <script src="/synod-council.js" defer></script>
     <!-- UI split by concern; classic scripts share scope, loaded in order. init() runs in the last. -->
     <script src="/app.hero.js"></script>

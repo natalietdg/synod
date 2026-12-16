@@ -1,0 +1,163 @@
+/* ============================================================
+   SYNOD — paper edition. Loaded after styles.css.
+   Light cream "book" theme by default; [data-theme="dark"] keeps
+   the original ledger/brass palette from styles.css.
+   ============================================================ */
+
+/* ---- Light paper tokens (default) ---- */
+:root:not([data-theme="dark"]) {
+  --bg: #f5efe3;
+  --bg-2: #efe7d7;
+  --panel: #fbf7ef;
+  --panel-2: #f2eadb;
+  --line: rgba(43,36,26,0.14);
+  --line-soft: rgba(43,36,26,0.08);
+  --line-strong: rgba(43,36,26,0.28);
+  --ink: #221d16;
+  --fg: #221d16;
+  --muted: #5a5144;
+  --faint: #8a7f6e;
+
+  --accent: #8c6a1c;
+  --accent-bright: #7a5c14;
+  --gold: #8c6a1c;
+  --gold-dim: #a88a45;
+  --gold-wash: rgba(140,106,28,0.08);
+
+  --good: #2e7a3c;  --close: #2e7a3c;  --close-dim: rgba(46,122,60,0.12);
+  --bad: #a6402f;   --walk: #a6402f;   --walk-dim: rgba(166,64,47,0.12);
+
+  --empathy: #6a4cae;  --trust: #6a4cae;
+  --battle: #b0601c;   --pressure: #b0601c;
+  --war: #a13f7d;      --frame: #a13f7d;
+  --probe: #2c6aa8;
+  --risk: #ad3b30;     --hedge: #ad3b30;
+}
+:root:not([data-theme="dark"]) body { background: var(--bg); background-image: none; }
+
+/* ---- Reading measure ---- */
+/* page = text column + note gutter, centred as one block */
+:root { --measure: 38rem; --gutter: 15rem; --page: calc(var(--measure) + var(--gutter) + 4rem); }
+.paper { display: block; }
+.paper .wrap { max-width: var(--page); padding: 0 2rem; }
+
+/* ---- Running head ---- */
+.site-header { background: color-mix(in srgb, var(--bg) 88%, transparent); border-bottom: 1px solid var(--line); }
+.site-header .mark { font-family: var(--serif); letter-spacing: 0.24em; }
+.site-header nav a[data-jump] { font-family: "Spectral SC", var(--serif); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: lowercase; }
+.theme-toggle {
+  background: transparent; color: var(--muted); border: 1px solid var(--line);
+  border-radius: 999px; width: 2rem; height: 2rem; padding: 0; font-size: 0.95rem; line-height: 1;
+}
+.theme-toggle:hover { background: var(--panel-2); color: var(--ink); }
+
+/* ---- Title block ---- */
+.paper-title { max-width: 48rem; margin: 0 auto; padding: 7rem 2rem 3.5rem; text-align: center; }
+.pt-kicker { font-family: "Spectral SC", var(--serif); font-size: 1rem; letter-spacing: 0.12em; color: var(--gold); margin: 0 0 1.6rem; text-transform: lowercase; }
+.pt-h1 { font-family: var(--serif); font-weight: 300; font-size: clamp(2.8rem, 7vw, 5.2rem); line-height: 1.02; letter-spacing: -0.02em; margin: 0; color: var(--ink); }
+.pt-sub { font-family: var(--serif); font-style: italic; font-weight: 300; font-size: clamp(1.2rem, 2.2vw, 1.55rem); line-height: 1.4; color: var(--muted); margin: 1.2rem auto 0; max-width: 34rem; }
+.pt-byline { font-family: "Spectral SC", var(--serif); font-size: 1.15rem; letter-spacing: 0.08em; color: var(--ink); margin: 2.2rem 0 0; }
+.pt-abstract { text-align: left; margin: 3.5rem auto 0; max-width: var(--measure); padding: 2rem 0 0; border-top: 1px solid var(--line-strong); }
+.pt-abs-h { font-family: "Spectral SC", var(--serif); font-weight: 600; font-size: 1rem; letter-spacing: 0.14em; text-transform: lowercase; color: var(--gold); margin: 0 0 0.9rem; text-align: center; }
+.pt-abstract p { font-family: var(--serif); font-size: 1.12rem; line-height: 1.7; color: var(--ink); margin: 0 0 1rem; hyphens: auto; }
+.pt-abstract b { font-weight: 600; }
+.pt-keys { max-width: var(--measure); margin: 1.2rem auto 0; text-align: left; font-family: var(--serif); font-style: italic; font-size: 0.98rem; color: var(--muted); }
+.pt-keys b { font-style: normal; font-family: "Spectral SC", var(--serif); letter-spacing: 0.06em; color: var(--ink); margin-right: 0.4rem; }
+
+/* Running-example switch, re-housed from the old sticky bar */
+.paper-title .track-bar { position: static; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.6rem 1rem; margin: 2.8rem auto 0; padding: 0.9rem 1.2rem; max-width: var(--measure); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.track-lbl { font-family: "Spectral SC", var(--serif); letter-spacing: 0.08em; color: var(--faint); text-transform: lowercase; }
+.paper-title .scenario-swap { margin-left: 0; }
+.track-note { flex-basis: 100%; font-family: var(--serif); font-style: italic; font-size: 0.92rem; color: var(--muted); }
+
+/* ---- Sections: chapter openers ---- */
+.p-sec { padding: 5.5rem 0 3rem; }
+.p-h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(2rem, 4vw, 2.9rem); line-height: 1.1; color: var(--ink); margin: 0 0 1.6rem; padding-top: 1.4rem; border-top: 1px solid var(--line-strong); display: flex; align-items: baseline; gap: 1rem; }
+.p-num { font-family: var(--serif); font-weight: 300; font-style: italic; color: var(--gold); font-variant-numeric: oldstyle-nums; }
+.p-h2 .p-num { font-size: 1.1em; min-width: 1.6ch; }
+.p-h3 { font-family: var(--serif); font-weight: 600; font-size: 1.35rem; line-height: 1.3; color: var(--ink); margin: 2.6rem 0 0.8rem; display: flex; gap: 0.7rem; align-items: baseline; }
+.p-h3 .p-num { font-weight: 400; font-size: 0.95em; }
+
+.epigraph { margin: 0 0 2.6rem; max-width: var(--measure); padding: 0 0 0 1.2rem; border-left: 2px solid var(--gold-dim); font-family: var(--serif); font-style: italic; font-weight: 300; font-size: 1.35rem; line-height: 1.45; color: var(--muted); }
+.epigraph em { color: var(--ink); }
+
+/* ---- Body text: a single book measure, notes in the right margin ---- */
+.p-body { position: relative; max-width: var(--measure); }
+.p-body p, .p-body li { font-family: var(--serif); font-size: 1.16rem; line-height: 1.72; color: var(--ink); hyphens: auto; }
+.p-body p { margin: 0 0 1.15rem; }
+.p-body b, .p-body strong { font-weight: 600; color: var(--ink); }
+.p-body em { font-style: italic; }
+.p-body a { color: var(--gold); text-decoration-color: var(--gold-dim); text-underline-offset: 3px; }
+.p-small { font-size: 1rem !important; color: var(--muted) !important; }
+.dropcap::first-letter { float: left; font-family: var(--serif); font-weight: 400; font-size: 4.6em; line-height: 0.82; padding: 0.08em 0.1em 0 0; color: var(--gold); }
+
+.cite { font-family: var(--sans); font-size: 0.72em; vertical-align: super; line-height: 0; text-decoration: none; color: var(--gold) !important; padding: 0 0.08em; }
+.cite:hover { text-decoration: underline; }
+
+.contrib-h { font-family: "Spectral SC", var(--serif) !important; letter-spacing: 0.08em; text-transform: lowercase; color: var(--gold) !important; margin: 1.8rem 0 0.4rem !important; }
+.contrib { padding-left: 1.4rem; margin: 0 0 1rem; }
+.contrib li { margin-bottom: 0.6rem; }
+.contrib li::marker { font-family: var(--serif); font-style: italic; color: var(--gold); }
+
+/* Marginalia: in the right gutter on wide screens, an inset block otherwise */
+.note { font-family: var(--serif); font-size: 0.95rem; line-height: 1.5; color: var(--muted); border-left: 2px solid var(--gold-dim); padding: 0.1rem 0 0.1rem 0.8rem; margin: 0 0 1.2rem; }
+.note b { display: block; font-family: "Spectral SC", var(--serif); font-weight: 600; letter-spacing: 0.05em; text-transform: lowercase; color: var(--gold); margin-bottom: 0.15rem; }
+@media (min-width: 1100px) {
+  .note { float: right; clear: right; width: calc(var(--gutter) - 2rem); margin-right: calc(-1 * var(--gutter)); margin-top: 0.3rem; }
+}
+
+.pullquote { margin: 3rem 0; max-width: 48rem; font-family: var(--serif); font-weight: 300; font-style: italic; font-size: clamp(1.8rem, 3.6vw, 2.6rem); line-height: 1.2; color: var(--ink); text-align: center; padding: 1.4rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+
+/* Lists inside the body read as definition lists */
+.p-body .arch-b { list-style: none; padding: 0; margin: 0.4rem 0 1.4rem; }
+.p-body .arch-b li { padding: 0.55rem 0; border-bottom: 1px solid var(--line-soft); }
+.p-body .arch-b li:last-child { border-bottom: 0; }
+
+/* ---- Figures ---- */
+.fig { margin: 2.4rem 0 2.8rem; padding: 0; max-width: 54rem; }
+.fig-wide { max-width: 60rem; }
+.fig figcaption, .fig-label { font-family: var(--serif); font-size: 0.98rem; line-height: 1.55; color: var(--muted); margin-top: 1rem; max-width: var(--measure); }
+.fig figcaption b, .fig-label b { font-family: "Spectral SC", var(--serif); font-weight: 600; letter-spacing: 0.04em; color: var(--ink); margin-right: 0.3rem; }
+.fig .hyp-cmp, .fig .q5-wrap { margin-top: 0; }
+.fig-label { font-size: 1.1rem; margin: 0 0 1.4rem; }
+.result-cta { margin-left: 0.4rem; font-family: var(--serif); font-style: italic; color: var(--gold); cursor: pointer; }
+
+/* The council canvas was drawn for a dark ground: show it as a printed plate */
+.plate { position: relative; background: #17140f; border-radius: 4px; height: min(420px, 80vw); margin-bottom: 1.6rem; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.plate .council { position: relative; width: min(400px, 76vw); height: min(400px, 76vw); }
+
+/* Interactive figures sit on a slightly darker leaf */
+.p-interactive { background: var(--bg-2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 3.5rem 0 3rem; }
+
+/* ---- Results ---- */
+.ledger .desc { font-family: var(--serif); }
+.p-sec .exhibit { max-width: 54rem; }
+.ev-external, .ev-takeaway { font-family: var(--serif); font-size: 1.16rem !important; color: var(--ink) !important; }
+
+/* ---- Proposed-study table ---- */
+.study { width: 100%; border-collapse: collapse; margin: 1rem 0 1.6rem; font-family: var(--serif); font-size: 1rem; }
+.study caption { caption-side: top; text-align: left; color: var(--muted); padding-bottom: 0.6rem; font-size: 0.98rem; }
+.study caption b { font-family: "Spectral SC", var(--serif); color: var(--ink); letter-spacing: 0.04em; }
+.study th { text-align: left; vertical-align: top; width: 11rem; padding: 0.7rem 1rem 0.7rem 0; font-family: "Spectral SC", var(--serif); font-weight: 600; letter-spacing: 0.03em; text-transform: lowercase; color: var(--gold); border-top: 1px solid var(--line); }
+.study td { padding: 0.7rem 0; line-height: 1.55; color: var(--ink); border-top: 1px solid var(--line); }
+@media (max-width: 620px) { .study th, .study td { display: block; width: auto; padding: 0.4rem 0; } .study td { border-top: 0; padding-bottom: 0.8rem; } }
+
+/* ---- Limitations / references / appendix ---- */
+#limitations .validity-note { max-width: var(--measure); }
+.refs { max-width: 46rem; padding-left: 2rem; margin: 0; font-family: var(--serif); font-size: 1rem; line-height: 1.6; color: var(--muted); }
+.refs li { margin-bottom: 0.8rem; padding-left: 0.3rem; }
+.refs li::marker { color: var(--gold); font-style: italic; }
+.refs li:target { background: var(--gold-wash); }
+.refs a { color: var(--gold); }
+.p-appendix { border-top: 1px solid var(--line); }
+
+/* ---- Footer ---- */
+.site-footer .ftmark { font-family: var(--serif); font-weight: 300; }
+
+/* ---- Mobile ---- */
+@media (max-width: 640px) {
+  .paper .wrap { padding: 0 1rem; }
+  .paper-title { padding: 4rem 1rem 2.5rem; }
+  .p-sec { padding: 3.5rem 0 2rem; }
+  .p-body p, .p-body li { font-size: 1.08rem; }
+}
