@@ -10,6 +10,24 @@ export const PRICE_CEILING = 14_000; // for normalizing exposure to [0,1]
 export const ROUND_CAP = 4;
 
 /**
+ * Optional second issue: the delivery date. The buyer's requested term becomes an
+ * earlier delivery date that costs the seller money (rush cost) and is worth money
+ * to the buyer (raises their max price). Off by default; price-only stays unchanged.
+ */
+export interface DeliveryDomain {
+  requestedTerm: string;
+  sellerRushCost: number; // subtracted from seller surplus when the date is conceded
+  buyerDateValue: Record<CounterpartyType, number>; // added to buyer reservation when conceded
+}
+
+// Rush cost is fixed; the date is worth less than it costs to relationship buyers, more to the others.
+export const DELIVERY_DOMAIN: DeliveryDomain = {
+  requestedTerm: "delivery in 14 days",
+  sellerRushCost: 900,
+  buyerDateValue: { relationship: 600, soft_floor: 1_200, deceptive: 1_500 },
+};
+
+/**
  * GM-only hidden state (spec §6). Never crosses the information boundary until
  * the terminal reveal. `reservation` is the buyer's true max price — the walk
  * trigger; the Council never sees it.

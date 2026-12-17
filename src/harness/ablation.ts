@@ -1,4 +1,5 @@
 import { GameMaster } from "../gm/gameMaster.js";
+import type { DeliveryDomain } from "../gm/profiles.js";
 import { ACTIONS } from "../core/actions.js";
 import { runNegotiation } from "../protocol/loop.js";
 import { EVAL_SUITE } from "../suite.js";
@@ -121,6 +122,7 @@ async function runVariant(
   variant: string,
   description: string,
   nSeeds: number,
+  delivery?: DeliveryDomain,
 ): Promise<AblationRow> {
   let totalSurplusMean = 0;
   let dealRateSum = 0;
@@ -131,7 +133,7 @@ async function runVariant(
     let deals = 0;
     for (let i = 0; i < nSeeds; i++) {
       const seed = entry.seed + i * 997; // identical seed schedule to the A/B harness
-      const gm = new GameMaster(entry.type, seed);
+      const gm = new GameMaster(entry.type, seed, undefined, undefined, delivery);
       const result = await runNegotiation(agents, gm, entry.id, entry.type);
       surplusSum += result.terminal.surplusCaptured;
       if (result.terminal.dealSurvived) deals += 1;
@@ -155,33 +157,38 @@ async function runVariant(
 export async function runAblation(
   agents: DeliberationAgents,
   nSeeds = 10,
+  delivery?: DeliveryDomain,
 ): Promise<AblationReport> {
   const rows: AblationRow[] = [];
 
-  rows.push(await runVariant(agents, "Full council (everything on)", "all components active", nSeeds));
+  rows.push(await runVariant(agents, "Full council (everything on)", "all components active", nSeeds, delivery));
   rows.push(await runVariant(
     withoutCausalChallenge(agents),
     "without the debate step",
     "the generals still argue, but no one ever concedes",
     nSeeds,
+    delivery,
   ));
   rows.push(await runVariant(
     withoutProbeLens(agents),
     "without the probe check",
     "the council can never choose to check a claim first",
     nSeeds,
+    delivery,
   ));
   rows.push(await runVariant(
     withUniformArbiter(agents),
     "no chair (equal weights)",
     "every lens counts the same, no matter the situation",
     nSeeds,
+    delivery,
   ));
   rows.push(await runVariant(
     withMajorityVote(agents),
     "majority vote (no chair)",
     "one judge one vote, plurality wins — the naive aggregator the chair replaces",
     nSeeds,
+    delivery,
   ));
 
   // Single-lens councils: collapse to each worldview in turn. The spread between the
@@ -193,6 +200,7 @@ export async function runAblation(
       `only the ${LENSES[d].cogFunction} lens`,
       `all weight on the ${LENSES[d].name} lens`,
       nSeeds,
+      delivery,
     ));
   }
 
